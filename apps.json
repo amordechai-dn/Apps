@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "apps": [
+    { "slug": "osh", "name": "Osh" },
+    { "slug": "mmp", "name": "MMP · MonPeak" },
+    { "slug": "homestock", "name": "HomeStock" },
+    { "slug": "italy", "name": "Italy" }
+  ]
+}

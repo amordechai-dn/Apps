@@ -1,0 +1,36 @@
+# Shared Apps repository
+
+This is the PUBLIC repository `amordechai-dn/Apps`. Every committed file is public, including files not deployed by Pages. Never commit personal records, credentials, recovery keys, household sync documents or encrypted user vaults here.
+
+## Ownership
+
+- Osh agent: `osh/`
+- MMP / MonPeak agent: `mmp/` (not `mpp/`)
+- HomeStock agent: `homestock/`
+- Italy agent: `italy/`
+
+Each app agent owns its folder and its app-specific source/deployment work. No additional app agent is required. The person performing the shared setup maintains this contract and the common workflow. Changes to root files, `apps.json`, `tools/`, shared tests, or `.github/` require explicit user authorization. Never edit another app folder.
+
+## Source and data
+
+A private repository is optional, not mandatory for every app. Keep private source and user data in the app's private repository when needed. Italy may keep its safe-to-publish source and research content public; do not create a private Italy repository just to satisfy a template. Public development tests/docs may live in that app's `.dev/` folder; that folder is public on GitHub but excluded from Pages.
+
+Hosting migration does NOT authorize moving, re-encrypting, deleting or consolidating live user data. In particular, preserve HomeStock's two household repositories, photographs, sync revisions/tombstones and notification workflows until a separate data migration is designed and authorized. Base64 is not encryption. Do not describe currently unencrypted data as application-encrypted.
+
+## Publication
+
+Read `PUBLISHING.md` before adapting an app publisher. Use an isolated checkout of this public repo for each app publisher; do not concurrently mutate a shared checkout. Prepare an explicit browser-asset allowlist. `tools/publish-app.mjs` only updates the assigned app folder and preserves its `.dev/` support files. It neither commits nor pushes.
+
+Inspect the diff; commit ONLY your assigned app folder; rebase your committed app change onto current `origin/main`; then push. Never force push, overwrite a remote branch, copy a private repository wholesale, or use `git add --all` on a private source checkout.
+
+The SINGLE shared workflow `.github/workflows/pages.yml` builds and deploys the combined site. Do not add another Pages workflow, change Pages settings, or deploy a standalone app artifact to this repository's Pages site. Do not modify shared infrastructure as part of an app release.
+
+## Migration safety
+
+Use `/Apps/<slug>/` for routing, asset URLs, manifest, canonical URLs, update checks and service-worker scope. Each app owns only its service worker scope and cache-name prefix; never unregister another app's worker or delete other apps' caches/storage. The root portal has no service worker.
+
+Keep existing IndexedDB/localStorage names and user data intact unless an explicitly tested migration requires changes. Same-origin storage is not a per-app security boundary; path changes alone do not prove installed-PWA or service-worker compatibility.
+
+Use isolated dummy data for tests; never add, remove or rewrite real user records for verification. Preserve unrelated/unpublished local work. Check the app under the actual `/Apps/<slug>/` path, both phone and desktop, offline/update flows where supported, and the deployed `.app-release.json` version. Do not claim offline support where none exists.
+
+Do not migrate an app, change its live hosting or redirect its old URL just because infrastructure exists. The user must authorize that app's publication/cutover. Keep old sites, repos and backups until verified and explicitly approved for retirement.
