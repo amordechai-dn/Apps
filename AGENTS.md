@@ -5,15 +5,15 @@ This is the PUBLIC repository `amordechai-dn/Apps`. Every committed file is publ
 ## Ownership
 
 - Osh agent: `osh/`
-- MMP / MonPeak agent: `mmp/` (not `mpp/`)
+- MMP agent: `mmp/` (not `mpp/`)
 - HomeStock agent: `homestock/`
-- Italy agent: `italy/`
+- Italy-Trip agent: `italy-trip/`
 
 Each app agent owns its folder and its app-specific source/deployment work. No additional app agent is required. The person performing the shared setup maintains this contract and the common workflow. Changes to root files, `apps.json`, `tools/`, shared tests, or `.github/` require explicit user authorization. Never edit another app folder.
 
 ## Source and data
 
-A private repository is optional, not mandatory for every app. Keep private source and user data in the app's private repository when needed. Italy may keep its safe-to-publish source and research content public; do not create a private Italy repository just to satisfy a template. Public development tests/docs may live in that app's `.dev/` folder; that folder is public on GitHub but excluded from Pages.
+A private repository is optional, not mandatory for every app. Keep private source and user data in the app's private repository when needed. Italy-Trip may keep its safe-to-publish source and research content public; do not create a private Italy-Trip repository just to satisfy a template. Public development tests/docs may live in that app's `.dev/` folder; that folder is public on GitHub but excluded from Pages.
 
 Hosting migration does NOT authorize moving, re-encrypting, deleting or consolidating live user data. In particular, preserve HomeStock's two household repositories, photographs, sync revisions/tombstones and notification workflows until a separate data migration is designed and authorized. Base64 is not encryption. Do not describe currently unencrypted data as application-encrypted.
 

@@ -3,7 +3,7 @@
 Public repo: `https://github.com/amordechai-dn/Apps`
 Shared site: `https://amordechai-dn.github.io/Apps/`
 
-Reserved paths: `osh/`, `mmp/`, `homestock/`, `italy/`. MonPeak / MMP uses **mmp**, not mpp.
+Reserved paths: `osh/`, `mmp/`, `homestock/`, `italy-trip/`. MMP uses **mmp**, not mpp.
 
 The shared repository is initially an empty portal. Its existence does not authorize any app migration. Existing app sites stay unchanged until their individual cutovers are authorized.
 
@@ -19,7 +19,7 @@ Create a JSON allowlist containing only the files required by browsers, with for
 
 This is an example, not a universal file list. An app may publish JSON research snapshots or a public catalog only after its agent reviews that content as safe to publish. Exclude user records, vaults, household data, credentials, private documents, archives, tests, tooling and source maps. Ordinary browser JavaScript is publicly readable even when development source/history stays private.
 
-For a public-only app such as Italy, public development files may be maintained under `italy/.dev/`; they are preserved by the publisher and excluded from Pages. They remain public in GitHub. A private repository is needed only for genuinely private source or data.
+For a public-only app such as Italy-Trip, public development files may be maintained under `italy-trip/.dev/`; they are preserved by the publisher and excluded from Pages. They remain public in GitHub. A private repository is needed only for genuinely private source or data.
 
 ## 2. Use your own public-repository checkout
 
