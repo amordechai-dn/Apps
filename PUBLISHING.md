@@ -54,6 +54,8 @@ Use your own slug/version. Your commit must contain no changes outside that app 
 
 ## 4. Shared deployment and verification
 
+The Pages artifact explicitly includes hidden files because `.app-release.json` and `.nojekyll` are intentional public outputs. Only the validated `.site/` tree is uploaded; private checkouts and `.dev/` directories are never upload inputs.
+
 One serialized Pages workflow checks out CURRENT main, validates every released app and publishes the complete combined `.site/` directory. App agents do not deploy separate app-only artifacts. An app without a release remains labelled unpublished on the portal.
 
 Wait for that workflow to succeed. Check the live `<slug>/.app-release.json`, app UI version, paths, navigation, update behavior and app-specific smoke tests. Test under the real Pages prefix, not only at localhost root. An old site may remain active while the new path is verified; do not delete old hosting or real data.

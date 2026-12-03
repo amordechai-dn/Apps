@@ -7,3 +7,11 @@ test('shared build validates checksums and contains all released apps while excl
 test('public-only app development files survive an asset replacement',t=>{const f=fixture(t);prepareApp(f);fs.mkdirSync(path.join(f.root,'mmp','.dev'));fs.writeFileSync(path.join(f.root,'mmp','.dev','test.mjs'),'// public test');prepareApp({...f,version:'1.0.1'});assert.equal(fs.readFileSync(path.join(f.root,'mmp','.dev','test.mjs'),'utf8'),'// public test');buildSite(f.root);assert.equal(fs.existsSync(path.join(f.root,'.site','mmp','.dev')),false)});
 test('unlisted files and app symlinks cannot enter the Pages artifact',t=>{const f=fixture(t);prepareApp(f);fs.writeFileSync(path.join(f.root,'mmp','unexpected.json'),'{}');assert.throws(()=>buildSite(f.root),/Unlisted/);fs.rmSync(path.join(f.root,'mmp'),{recursive:true});fs.symlinkSync(f.assetsDir,path.join(f.root,'mmp'));assert.throws(()=>buildSite(f.root),/symlink/)});
 test('empty portal links no unpublished app and rejects unregistered publishers',t=>{const f=fixture(t);assert.equal(buildSite(f.root).length,0);const html=fs.readFileSync(path.join(f.root,'.site','index.html'),'utf8');assert.ok(html.includes('Not published here yet'));assert.ok(!html.includes('href="./mmp/"'));assert.throws(()=>prepareApp({...f,app:'another-app'}),/registered/)});
+
+test('Pages upload preserves public release manifests while build output excludes development content',t=>{
+ const workflow=fs.readFileSync(new URL('../.github/workflows/pages.yml',import.meta.url),'utf8');
+ assert.match(workflow,/uses: actions\/upload-pages-artifact@v5[\s\S]*?with:\s+path: \.site\s+include-hidden-files: true/);
+ const f=fixture(t);prepareApp(f);fs.mkdirSync(path.join(f.root,'mmp','.dev'));fs.writeFileSync(path.join(f.root,'mmp','.dev','internal.md'),'public development note');
+ buildSite(f.root);assert.equal(fs.existsSync(path.join(f.root,'.site','.nojekyll')),true);assert.equal(fs.existsSync(path.join(f.root,'.site','mmp','.app-release.json')),true);
+ assert.equal(fs.existsSync(path.join(f.root,'.site','mmp','.dev')),false);assert.equal(fs.existsSync(path.join(f.root,'.site','.github')),false);
+});
