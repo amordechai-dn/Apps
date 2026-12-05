@@ -395,3 +395,44 @@ body :is(.sheet-close,.editor-delete,.stock-delete,.shopping-remove,.expense-rem
 @media(max-width:350px){.shopping-workspace .shopping-row{padding:10px;gap:8px 6px;grid-template-columns:116px minmax(0,1fr) 64px}.shopping-workspace .shopping-row .shopping-step .step-btn{width:42px;min-width:42px}.shopping-workspace .shopping-row .shopping-line-price strong{font-size:14px}}
 /* Out-of-stock replaces the finished action with a clear red status. */
 .stock-workspace .item-finished:disabled{color:#a53232;background:#fff0ef;border:1px solid #e8b7b3;opacity:1;cursor:default}
+
+/* Daily inventory uses plain rows and gives quantity controls their own space. */
+.mobile-workspace-menu{display:none}
+.location-tabs{display:flex;gap:18px;overflow-x:auto;border-block-end:1px solid var(--border);margin-block-end:8px}
+.location-tabs button{flex:none;min-height:44px;padding:0 3px;border:0;border-block-end:2px solid transparent;background:transparent;color:var(--muted);font:inherit;cursor:pointer}
+.location-tabs button[aria-pressed=true]{color:var(--primary-dark);border-block-end-color:var(--primary);font-weight:650}
+.stock-ledger,.home-action-list{background:transparent}
+.inventory-line,.home-action-row{display:flex;align-items:center;gap:12px;min-height:74px;border-block-end:1px solid var(--border);padding-block:8px}
+.inventory-line>.item-open,.home-item-link{display:flex;align-items:center;gap:10px;flex:1;min-width:0;background:transparent;border:0;color:var(--text);text-align:start;padding:0;font:inherit;cursor:pointer}
+.inventory-line .card-info,.home-item-link>span:last-child{min-width:0;display:grid;gap:3px}
+.inventory-line .card-name{white-space:normal;overflow-wrap:anywhere}
+.inventory-line small,.home-item-link small,.stock-shopping-status{font-size:13px;color:var(--muted)}
+.inventory-line small.expiry-urgent{color:#862f2c}
+.inventory-line .badge,.home-action-row .badge{width:36px;height:36px;min-width:36px;margin:0}
+.neutral-thumb{background:transparent;color:var(--muted)}
+.inventory-line .stepper{display:flex;align-items:center;gap:2px;padding:0;background:transparent;box-shadow:none;border:0;flex:none}
+.inventory-line .step-btn{width:44px;height:44px;min-width:44px;border:none;background:transparent;color:var(--primary-dark)}
+.inventory-line .step-value{min-width:28px;text-align:center}
+.inventory-line .qty-unit{display:block}
+.stock-add-shopping{min-height:44px;padding:6px 9px;border:1px solid var(--border);border-radius:6px;background:transparent;color:var(--primary-dark);font:inherit;font-size:13px;cursor:pointer}
+.home-action-list{margin-block:24px}.home-action-list h2{font-size:20px;margin:0;border-block-end:1px solid var(--border);padding-block-end:10px}
+.shopping-workspace .shopping-items{gap:0}
+.shopping-workspace .shopping-row{background:transparent;border:0;border-block-end:1px solid var(--border);border-radius:0;padding-inline:0}
+.shopping-row>.inline-purchase{grid-column:1/-1;grid-row:4;padding:12px 0;border-block-start:1px solid var(--border);min-width:0}
+.inline-purchase-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.4fr);align-items:start;gap:10px}
+.inline-purchase-fields input{box-sizing:border-box;width:100%;min-width:0}
+.inline-purchase-fields .price-field{margin:0}
+.inline-purchase .actions{display:flex;flex-wrap:wrap;gap:8px;margin-block-start:10px}
+@media(max-width:1023px){
+ .kitchen-nav .nav-links{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .kitchen-nav .nav-settings{display:none}
+ .mobile-workspace-menu{display:block;margin-block-end:10px;width:max-content}
+ .mobile-workspace-menu summary{display:flex;align-items:center;gap:6px;min-height:44px;cursor:pointer;color:var(--primary-dark)}
+}
+@media(max-width:600px){
+ .inventory-line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px}
+ .inventory-line>.stock-add-shopping,.inventory-line>.stock-shopping-status{justify-self:start;grid-column:1/-1}
+ .inline-purchase-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .inline-purchase-fields>label:last-child{grid-column:1/-1}
+}
+.home-overview .stock-header .header-add{width:auto;min-height:48px;height:auto;padding:10px 14px;gap:8px;white-space:nowrap}

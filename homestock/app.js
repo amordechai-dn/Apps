@@ -123,7 +123,7 @@
       });
       return h('div', { class: cls + ' has-img' }, img);
     }
-    return h('div', { class: cls, text: itemEmoji(item || {}) });
+    return h('div', { class: cls + ' neutral-thumb' }, uiIcon('box'));
   }
 
   // Current user's avatar (image) or an initials tile. Used in header/profile.
@@ -1088,9 +1088,10 @@
     }
     return null;
   }
-  function findInventoryByKey(key) {
-    for (var i = 0; i < items.length; i++) {
-      if (shopKey(items[i]) === key) return items[i];
+  function findInventoryByKey(key,unit,rows) {
+    rows=rows||items;
+    for (var i = 0; i < rows.length; i++) {
+      if (shopKey(rows[i]) === key && (!unit || (rows[i].unit||'pack')===unit)) return rows[i];
     }
     return null;
   }
@@ -1164,23 +1165,28 @@
   // needed quantity to the matching inventory item (creating it if none exists),
   // then removes the shopping entry. Reversible via undo.
   var purchasesInFlight=Object.create(null);
-  function reviewShoppingPurchase(shop){
-    var quantity=h('input',{class:'input',type:'number',min:1,step:1,value:shop.quantity||1,'aria-label':'מספר אריזות לקנייה'});
+  function reviewShoppingPurchase(shop,row,trigger){
+    if(row.querySelector('.purchase-review'))return;
+    var unit=t('units.'+(shop.unit||'pack'));
+    var quantity=h('input',{class:'input',type:'number',min:0,step:'any',value:shop.quantity||1,'aria-label':'כמות שנקנתה'});
     var price=priceField(shop.unitPriceAgorot,function(){return Number(quantity.value);});
     var date=h('input',{class:'input',type:'date','aria-label':'תוקף הקנייה'});
     var error=h('p',{role:'alert',class:'editor-error'}),busy=false;
-    function close(){if(!busy)overlay.remove();}
+    function close(){if(!busy){var parent=form.closest('.shopping-row');var button=parent&&parent.querySelector('.shopping-buy');form.remove();if(button){button.setAttribute('aria-expanded','false');button.focus({preventScroll:true});}}}
     var confirm=h('button',{type:'button',class:'btn save',text:'נקנה — הוספה למלאי',onclick:function(){
       if(busy)return;var qty=Number(quantity.value),cost;
-      if(!Number.isInteger(qty)||qty<1){error.textContent='הזינו מספר אריזות שלם וחיובי.';return;}
+      if(!Number.isFinite(qty)||qty<=0){error.textContent='הזינו כמות חיובית.';return;}
       try{cost=price.read();}catch(e){return;}
       busy=true;confirm.disabled=true;
       purchaseShoppingItem(Object.assign({},shop,{quantity:qty,unitPriceAgorot:cost,expiryDate:date.value||null})).then(function(){busy=false;close();}).catch(function(){busy=false;confirm.disabled=false;error.textContent='הקנייה לא הושלמה. בדקו את המלאי לפני ניסיון נוסף.';});
     }});
-    var overlay=h('div',{class:'overlay center'},h('div',{class:'dialog purchase-review',role:'dialog','aria-modal':'true','aria-label':'בדיקת קנייה'},
-      h('h2',{text:itemName(shop)}),h('label',{class:'editor-caption'},'מספר אריזות',quantity),price.element,
-      h('label',{class:'editor-caption'},'תאריך תפוגה',date),error,h('div',{class:'actions'},confirm,h('button',{type:'button',class:'btn cancel',text:'ביטול',onclick:close}))));
-    overlay.addEventListener('keydown',function(event){if(event.key==='Escape')close();});document.body.appendChild(overlay);
+    var form=h('section',{class:'purchase-review inline-purchase',id:'purchase-review-'+shop.id,'aria-label':'אישור קניית '+itemName(shop)},
+      h('div',{class:'inline-purchase-fields'},
+        h('label',{class:'editor-caption'},'כמות ('+unit+')',quantity),price.element,
+        h('label',{class:'editor-caption'},'תאריך תפוגה',date)),
+      error,h('div',{class:'actions'},confirm,h('button',{type:'button',class:'btn cancel',text:'ביטול',onclick:close})));
+    form.addEventListener('keydown',function(event){if(event.key==='Escape')close();});
+    trigger.setAttribute('aria-expanded','true');row.appendChild(form);form.scrollIntoView({block:'nearest'});
   }
   function purchaseShoppingItem(shop) {
     if(shop.purchased||shoppingDeletes[shop.id])return Promise.resolve();
@@ -1192,66 +1198,88 @@
     });
     return pending;
   }
-  function completeShoppingPurchase(shop) {
-    var qty = typeof shop.quantity === 'number' && shop.quantity > 0 ? shop.quantity : 1;
-    var key = shopKey(shop);
-    var inv = key ? findInventoryByKey(key) : null;
-    var createdNew = false;
-    var expenseId = null;
-    var prevPrice = inv ? inv.unitPriceAgorot : null;
-    var prevQty = inv ? inv.quantity : 0;
-    var previousItem=inv?JSON.parse(JSON.stringify(inv)):null;
-    var applyInv,stockWritten=null,completed=false;
-    if (inv) {
-      inv=Object.assign({},inv);
-      if(shop.imageHash)inv.imageHash=shop.imageHash;
-      if(Number.isSafeInteger(shop.unitPriceAgorot)) inv.unitPriceAgorot=shop.unitPriceAgorot;
-      inv=window.HomePackages?window.HomePackages.add(inv,qty,shop.expiryDate):Object.assign({},inv,{quantity:inv.quantity+qty});
-      applyInv = window.PantryDB.put(inv).then(function () { return inv; });
-    } else {
-      applyInv = window.PantryDB.create({
-        name: shop.name, nameEn: shop.nameEn, nameHe: shop.nameHe,
-        location: defaultInventoryLocation(),
-        unitPriceAgorot: shop.unitPriceAgorot,imageHash:shop.imageHash||null,
-        quantity: qty, unit: shop.unit || 'pack', categoryId: shop.categoryId || 'other',expiryDate:shop.expiryDate||null,
-      }).then(function (ni) { createdNew = true; items.push(ni); return ni; });
-    }
-    return applyInv.then(function (invItem) {
-      stockWritten=invItem;var currentItem=itemById(invItem.id);if(currentItem)Object.assign(currentItem,invItem);
-      recordDelta(qty);
-      expenseId=recordExpense(invItem,qty);
-      return window.PantryDB.putShopping(Object.assign({},shop,{purchased:true,purchasedAt:new Date().toISOString()})).then(function (saved) {
-        completed=true;
-        upsertLocalShopping(saved);
-        recomputeShortfall();
-        refreshAfterMutation(invItem);
-        showToast(t('shopping.purchased'), function () {
-          var revert;
-          if (createdNew) {
-            revert = window.PantryDB.remove(invItem.id).then(function () {
-              items = items.filter(function (x) { return x.id !== invItem.id; });
-            });
-          } else {
-            if(previousItem)Object.assign(invItem,previousItem);
-            invItem.quantity = prevQty;
-            invItem.unitPriceAgorot=prevPrice;
-            revert = window.PantryDB.put(invItem);
+  // Reverse only this purchase's surviving batch. Always read current stock:
+  // later additions, consumption, photos, notes and price edits must survive.
+  function reversePurchaseStock(transaction){
+    return queueInventoryChange(transaction.after.id,async function(){
+      var live=await window.PantryDB.getItem(transaction.after.id);
+      if(!live)return;
+      if(live.unit!==transaction.after.unit)throw new Error('purchase-unit-changed');
+      if(transaction.createdNew&&JSON.stringify(live)===JSON.stringify(transaction.after)){
+        await window.PantryDB.remove(live.id);return;
+      }
+      var next=window.HomePackages.normalize(live),removed=0;
+      next.batches=next.batches.filter(function(batch){if(batch.id!==transaction.batchId)return true;removed+=batch.quantity;return false;});
+      next.quantity=Math.max(0,next.quantity-removed);
+      if(transaction.before){
+        ['unitPriceAgorot','imageHash'].forEach(function(field){
+          if(next[field]===transaction.after[field]){
+            if(transaction.before[field]===undefined)delete next[field];else next[field]=transaction.before[field];
           }
-          revert.then(function () {
-            recordDelta(-qty);
-            undoExpense(expenseId);
-            return window.PantryDB.putShopping(shop);
-          }).then(function (saved) {
-            upsertLocalShopping(saved);
-            return load().then(function(){recomputeShortfall();refreshAfterMutation(invItem);});
-          });
         });
-      });
-    }).catch(function(error){
-      if(completed||!stockWritten)throw error;
-      var rollback=createdNew?window.PantryDB.remove(stockWritten.id):window.PantryDB.put(previousItem);
-      return rollback.then(function(){undoExpense(expenseId);return load();}).then(function(){throw error;});
+      }
+      await window.PantryDB.put(window.HomePackages.normalize(next));
     });
+  }
+  function reversePurchaseCounter(month,quantity){
+    var log=window.PantryDB.getMonthlyLog(),entry=monthEntry(log,month);
+    entry.restocked=Math.max(0,entry.restocked-quantity);window.PantryDB.setMonthlyLog(log);
+  }
+  async function completeShoppingPurchase(shop) {
+    if(!window.HomePackages)throw new Error('package-accounting-unavailable');
+    var qty=typeof shop.quantity==='number'&&shop.quantity>0?shop.quantity:1;
+    var unit=shop.unit||'pack',key=shopKey(shop);
+    // The reviewed price is authoritative for this purchase. A blank price
+    // preserves inventory pricing but never authorizes an expense at that price.
+    var confirmedPrice=Number.isSafeInteger(shop.unitPriceAgorot)&&shop.unitPriceAgorot>=0?shop.unitPriceAgorot:null;
+    items=await window.PantryDB.getAll();
+    var inv=key?findInventoryByKey(key,unit):null;
+    var transaction={before:null,after:null,createdNew:!inv,batchId:'purchase-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)};
+    var expenseId=null,completed=false,counted=false,purchaseMonth=ym(),undoDone=false,undoPending=null;
+    function addBatch(item){
+      var next=window.HomePackages.normalize(item);
+      next.batches.push({id:transaction.batchId,quantity:qty,expiryDate:shop.expiryDate||null});next.quantity+=qty;
+      if(shop.imageHash)next.imageHash=shop.imageHash;
+      if(confirmedPrice!==null)next.unitPriceAgorot=confirmedPrice;
+      return window.HomePackages.normalize(next);
+    }
+    function reverseAccounting(){
+      if(counted){reversePurchaseCounter(purchaseMonth,qty);counted=false;}
+      undoExpense(expenseId);expenseId=null;
+    }
+    function undoPurchase(){
+      if(undoDone)return Promise.resolve();if(undoPending)return undoPending;
+      undoPending=reversePurchaseStock(transaction).then(async function(){
+        reverseAccounting();
+        var latest=(await window.PantryDB.getAllShopping()).find(function(row){return row.id===shop.id;});
+        await window.PantryDB.putShopping(Object.assign({},latest||shop,{purchased:false,purchasedAt:null}));
+        undoDone=true;await load();recomputeShortfall();refreshAfterMutation();
+      }).catch(function(error){showToast('לא ניתן לבטל את הקנייה כרגע. השינויים המאוחרים נשמרו.');throw error;});
+      undoPending.then(function(){undoPending=null;},function(){undoPending=null;});return undoPending;
+    }
+    try{
+      var invItem;
+      if(inv){
+        invItem=await queueInventoryChange(inv.id,async function(){
+          var live=await window.PantryDB.getItem(inv.id);
+          if(!live||(live.unit||'pack')!==unit)throw new Error('purchase-inventory-changed');
+          transaction.before=JSON.parse(JSON.stringify(live));return window.PantryDB.put(addBatch(live));
+        });
+      }else{
+        invItem=await window.PantryDB.create({name:shop.name,nameEn:shop.nameEn,nameHe:shop.nameHe,location:defaultInventoryLocation(),unitPriceAgorot:confirmedPrice,imageHash:shop.imageHash||null,quantity:qty,unit:unit,categoryId:shop.categoryId||'other',expiryDate:shop.expiryDate||null,batches:[{id:transaction.batchId,quantity:qty,expiryDate:shop.expiryDate||null}]});
+      }
+      transaction.after=JSON.parse(JSON.stringify(invItem));
+      var current=itemById(invItem.id);if(current)Object.assign(current,invItem);else items.push(invItem);
+      recordDelta(qty);counted=true;
+      expenseId=recordExpense(Object.assign({},invItem,{unitPriceAgorot:confirmedPrice}),qty);
+      var saved=await window.PantryDB.putShopping(Object.assign({},shop,{purchased:true,purchasedAt:new Date().toISOString()}));
+      if(!saved)throw new Error('purchase-shopping-write');
+      completed=true;upsertLocalShopping(saved);recomputeShortfall();refreshAfterMutation(invItem);
+      showToast(t('shopping.purchased'),function(){return undoPurchase().catch(function(){});});
+    }catch(error){
+      if(completed||!transaction.after)throw error;
+      await reversePurchaseStock(transaction);reverseAccounting();await load();throw error;
+    }
   }
 
   // Remove a shopping entry (does NOT touch inventory). Reversible via undo.
@@ -1391,7 +1419,7 @@
   // stepper, a purchased checkbox (=> purchase flow), and remove.
   function renderShoppingRow(shop) {
     var unit=t('units.'+(shop.unit||'pack')),quantity=shop.quantity||1;
-    var checkbox=h('button',{type:'button',class:'shopping-buy','aria-label':'נקנה: '+itemName(shop),onclick:function(){reviewShoppingPurchase(shop);}},uiIcon('check'),h('span',{text:'נקנה'}));
+    var checkbox=h('button',{type:'button',class:'shopping-buy','aria-label':'נקנה: '+itemName(shop),'aria-expanded':'false',onclick:function(event){reviewShoppingPurchase(shop,row,event.currentTarget);}},uiIcon('check'),h('span',{text:'נקנה'}));
     var minus=h('button',{type:'button',class:'step-btn',disabled:quantity<=1,'aria-label':'הפחתת כמות '+itemName(shop),onclick:function(){changeShoppingQty(shop,-1);}},'−');
     var plus=h('button',{type:'button',class:'step-btn primary','aria-label':'הגדלת כמות '+itemName(shop),onclick:function(){changeShoppingQty(shop,1);}},'+');
     var known=Number.isSafeInteger(shop.unitPriceAgorot);
@@ -1405,6 +1433,8 @@
         h('span',{text:known?formatMoney(shop.unitPriceAgorot)+' ל'+unit:'ללא מחיר'})),
       checkbox,
       h('button',{type:'button',class:'shopping-remove','aria-label':'הסרת '+itemName(shop)+' מהרשימה',title:'הסרה מהרשימה',onclick:function(){removeShoppingItem(shop);}},uiIcon('trash')));
+    var draft=document.getElementById('purchase-review-'+shop.id);
+    if(draft){row.appendChild(draft);checkbox.setAttribute('aria-expanded','true');}
     var coverage=Home.shoppingCoverage(items,[shop])[0];
     if(coverage)row.appendChild(coverageQuestion(coverage));
     return row;
@@ -1570,6 +1600,7 @@
       edit: '<path d="m15 5 4 4M4 20l4-1L20 7a3 3 0 0 0-4-4L4 15v5Z"/>',
       house: '<path d="m3 11 9-8 9 8M5 10v11h14V10M10 21v-7h4v7"/>',
       trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6m4-6v6"/>',
+      box: '<rect x="5" y="5" width="14" height="14" rx="2"/><path d="M5 9h14m-9 4h4"/>',
       shelf: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 12h16M9 7v2m0 6v2"/>',
       bag: '<path d="M5 7h14l1 14H4L5 7Z"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/>',
       scan: '<path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5M7 8v8m3-8v8m4-8v8m3-8v8"/>',
@@ -1629,6 +1660,10 @@
     var position=same?{x:window.scrollX||0,y:window.scrollY||0}:null;
     var regions=same?Array.prototype.map.call(old.querySelectorAll('[data-scroll-key]'),function(node){return {key:node.getAttribute('data-scroll-key'),left:node.scrollLeft,top:node.scrollTop};}):[];
     page.setAttribute('data-view',currentView);
+    var menu=h('details',{class:'mobile-workspace-menu'},
+      h('summary',{'aria-label':'תפריט'},uiIcon('settings'),h('span',{text:'תפריט'})),
+      actionButton('הגדרות','settings','btn ghost',function(){menu.open=false;openSettings();}));
+    page.prepend(menu);
     if(old)old.replaceWith(page);else root.replaceChildren(root.querySelector('.kitchen-nav'),page);
     if(position&&!restoringNavigation){
       regions.forEach(function(saved){var next=Array.prototype.find.call(page.querySelectorAll('[data-scroll-key]'),function(node){return node.getAttribute('data-scroll-key')===saved.key;});if(next){next.scrollLeft=saved.left;next.scrollTop=saved.top;}});
@@ -1645,7 +1680,7 @@
     links.appendChild(actionButton('בית','house','nav-link' + (currentView === 'inventory' ? ' active':''),function(){
       currentView='inventory'; inventoryLocation='all'; renderMain();window.scrollTo({top:0,behavior:'auto'});
     }));
-    links.appendChild(actionButton('מלאי','shelf','nav-link'+(currentView==='stock'?' active':''),function(){stockSpace='all';stockLocation='all';stockFilter='all';stockQuery='';currentView='stock';renderStockTable();window.scrollTo({top:0,behavior:'auto'});}));
+    links.appendChild(actionButton('מלאי','shelf','nav-link'+(currentView==='stock'?' active':''),function(){stockQuery='';currentView='stock';renderStockTable();window.scrollTo({top:0,behavior:'auto'});}));
     links.appendChild(actionButton('רשימת קניות','bag','nav-link' + (currentView === 'shopping' ? ' active':''),openShopping));
     links.appendChild(actionButton('הוצאות','calendar','nav-link nav-monthly'+(currentView==='expenses'?' active':''),openMonthly));
     links.appendChild(actionButton('הגדרות','settings','nav-link nav-settings'+(currentView==='settings'?' active':''),openSettings));
@@ -1656,7 +1691,8 @@
     return nav;
   }
 
-  var stockSpace='all',stockLocation='all',stockFilter='all',stockPresentation='table',stockQuery='';
+  var stockLocation='all',stockQuery='';
+  function stockLocationKey(){return 'homestock.stockLocation:'+window.CurrentUser.id();}
   function renderStockTable(){
     if(!hasDOM())return;
     pageAddress('stock');currentView='stock';cardRefs={};prepareWorkspace();
@@ -1667,40 +1703,22 @@
     var searchBox=h('div',{class:'stock-search'},uiIcon('search'),search);
     if(stockQuery)searchBox.appendChild(h('button',{type:'button',class:'stock-search-clear','aria-label':'ניקוי החיפוש',text:'×',onclick:function(){stockQuery='';renderStockTable();var field=document.querySelector('.stock-search input');if(field)field.focus({preventScroll:true});}}));
     page.appendChild(searchBox);
-    var filters=h('div',{class:'stock-filters'});
-    var spaceChoice=window.HomeDropdown.create({label:'אזור בבית',value:stockSpace,options:[{value:'all',label:'כל הבית'}].concat(SPACES.map(function(space){return {value:space.id,label:space.label};})),onChange:function(value){stockSpace=value;stockLocation='all';renderStockTable();}});
-    var stateChoice=window.HomeDropdown.create({label:'מצב המוצרים',value:stockFilter,options:[{value:'all',label:'כל המוצרים'},{value:'urgent',label:'דורש תשומת לב'},{value:'attention',label:'להשלמה'},{value:'expiry',label:'תוקף קרוב'}],onChange:function(value){stockFilter=value;renderStockTable();}});
-    var locationChoice=window.HomeDropdown.create({label:'מיקום מדויק',value:stockLocation,options:[{value:'all',label:'כל המיקומים'}].concat(LOCATIONS.filter(function(loc){return stockSpace==='all'||loc.space===stockSpace;}).map(function(loc){return {value:loc.id,label:t('locations.'+loc.id)};})),onChange:function(value){stockLocation=value;renderStockTable();}});
-    filters.appendChild(spaceChoice.element);filters.appendChild(locationChoice.element);filters.appendChild(stateChoice.element);
-    var viewChoice=h('div',{class:'stock-view-switch',role:'group','aria-label':'תצוגת המלאי'});
-    [['cards','כרטיסיות'],['table','טבלה']].forEach(function(option){viewChoice.appendChild(h('button',{type:'button',class:'btn ghost','aria-pressed':String(stockPresentation===option[0]),text:option[1],onclick:function(){
-      stockPresentation=option[0];try{localStorage.setItem('homestock.stockPresentation:'+window.CurrentUser.id(),stockPresentation);}catch(error){}renderStockTable();
-    }}));});
-    filters.appendChild(viewChoice);page.appendChild(filters);
-    var selected=Home.select(items,{query:stockQuery}).filter(function(item){return (stockSpace==='all'||Home.space(item)===stockSpace)&&(stockLocation==='all'||item.location===stockLocation)&&(stockFilter==='all'||stockFilter==='urgent'&&(Home.attention(item)||item.quantity>0&&Home.expiry(item)&&Home.expiry(item).urgent)||stockFilter==='attention'&&Home.attention(item)||stockFilter==='expiry'&&item.quantity>0&&Home.expiry(item)&&Home.expiry(item).urgent);});
-    if(stockPresentation==='cards'){
-      var cards=h('section',{class:'stock-cards','aria-label':'כרטיסיות המלאי'});cardRefs={};
-      selected.slice().sort(function(a,b){return compareProducts(a,b);}).forEach(function(item){var card=renderCard(item);card.setAttribute('data-item-id',item.id);cardRefs[item.id]=card;cards.appendChild(card);});
-      if(!selected.length)cards.appendChild(h('p',{class:'stock-empty',text:stockQuery?'לא נמצאו מוצרים התואמים לחיפוש':items.length?'אין מוצרים בתצוגה הזאת':'המלאי ריק'}));
-      page.appendChild(cards);mountWorkspace(page);return;
-    }
-    var table=h('table',{class:'stock-table'},h('caption',{class:'sr-only',text:'כל המוצרים בבית'}));
-    var head=h('tr',{});
-    ['מוצר','קטגוריה','כמה יש','סוג','כמות רצויה','מחיר ליחידה','תאריך תפוגה','איפה המוצר נמצא','איפה בדיוק','הערות',''].forEach(function(label){head.appendChild(h('th',{scope:'col',text:label}));});
-    table.appendChild(h('thead',{},head));
-    var rows=h('tbody',{});
-    selected.slice().sort(function(a,b){return compareProducts(a,b);}).forEach(function(item){
-      var space=SPACES.find(function(entry){return entry.id===locationSpace(item.location);});
-      var date=item.expiryDate&&!item.noExpiry?new Date(item.expiryDate+'T12:00:00').toLocaleDateString('he-IL'):'—';
-      var row=h('tr',{'data-item-id':item.id},h('th',{scope:'row'},h('button',{type:'button',class:'stock-product','aria-label':'עריכת '+itemName(item),onclick:function(){openForm(item);}},itemThumb(item),h('span',{class:'stock-product-label'},h('span',{dir:'auto',text:itemName(item)}),item.packageSize?h('small',{text:item.packageSize+' לאריזה'}):null))));
-      [t('categories.'+item.categoryId),formatQty(item.quantity),t('units.'+item.unit),formatQty(item.desiredAmount||0),item.unitPriceAgorot==null?'—':formatMoney(item.unitPriceAgorot),date,space?space.label:'—',item.location==='House'?'—':t('locations.'+item.location),item.note||'—'].forEach(function(value){row.appendChild(h('td',{dir:'auto',text:value}));});
-      row.appendChild(h('td',{},finishedButton(item),h('button',{type:'button',class:'stock-delete','aria-label':'מחיקת '+itemName(item),onclick:function(){confirmDelete(item);}},uiIcon('trash'))));
-      rows.appendChild(row);
+    var locations=h('div',{class:'location-tabs',role:'group','aria-label':'מיקום במלאי'});
+    [{id:'all',label:'הכול'}].concat(LOCATIONS).forEach(function(place){
+      locations.appendChild(h('button',{type:'button','aria-pressed':String(stockLocation===place.id),
+        'data-focus-key':'stock-location-'+place.id,text:place.label||(place.id==='House'?'כללי':t('locations.'+place.id)),onclick:function(){
+          stockLocation=place.id;
+          try{localStorage.setItem(stockLocationKey(),stockLocation);}catch(error){}
+          renderCurrentView();
+        }}));
     });
-    if(!selected.length)rows.appendChild(h('tr',{},h('td',{colspan:'11',class:'stock-empty',text:stockQuery?'לא נמצאו מוצרים התואמים לחיפוש':items.length?'אין מוצרים בתצוגה הזאת':'המלאי ריק'})));
-    table.appendChild(rows);
-    page.appendChild(h('div',{class:'stock-table-scroll','data-scroll-key':'stock-table',tabindex:'0',role:'region','aria-label':'טבלת המלאי — גלילה לרוחב'},table));
-    mountWorkspace(page);
+    page.appendChild(locations);
+    var selected=Home.select(items,{query:stockQuery}).filter(function(item){return stockLocation==='all'||item.location===stockLocation;});
+    selected.sort(function(a,b){return compareProducts(a,b);});
+    var list=h('section',{class:'stock-ledger','aria-label':'מוצרים במלאי'});
+    selected.forEach(function(item){var row=renderCard(item);row.dataset.itemId=item.id;cardRefs[item.id]=row;list.appendChild(row);});
+    if(!selected.length)list.appendChild(h('p',{class:'stock-empty',text:stockQuery?'לא נמצאו מוצרים':'אין מוצרים במיקום הזה'}));
+    page.appendChild(list);mountWorkspace(page);
   }
 
   function filteredInventory(rows, query, location, space) {
@@ -1772,40 +1790,25 @@
     if(!hasDOM())return;if(!root)root=document.getElementById('root');
     pageAddress('inventory');currentView='inventory';shoppingListEl=null;shoppingListMode=null;
     inventoryFilterButtons=[];inventoryTitle=null;cardRefs={};prepareWorkspace();
-    var summary=Home.summary(items);
-    var shopping=activeShopping();
     var page=h('main',{class:'kitchen-workspace home-overview',id:'main-content',tabindex:'-1'});
-    var greetingName=window.CurrentUser&&window.CurrentUser.id()==='sigal'?'סיגל':'אבירז';
-    var headingDate=new Intl.DateTimeFormat('he-IL',{weekday:'long',day:'numeric',month:'long',timeZone:'Asia/Jerusalem'}).format(new Date());
-    page.classList.add('home-compact');
-    page.appendChild(h('header',{class:'home-heading'},
-      h('p',{class:'home-greeting'},h('span',{class:'home-greeting-name',text:'שלום '+greetingName}),h('time',{text:headingDate})),
-      h('div',{class:'home-heading-copy'},h('h1',{text:'בית'}),h('p',{class:'home-stock-summary',text:productCount(summary.total)+', מתוכם '+summary.attention+' צריכים השלמה'})),
+    page.appendChild(h('header',{class:'kitchen-header stock-header'},h('h1',{text:'בית'}),
       actionButton('הוספת מוצר','plus','kitchen-button primary header-add',openProductEntry)));
-    function stock(filter,space){stockQuery='';stockFilter=filter||'all';stockSpace=space||'all';stockLocation='all';currentView='stock';renderStockTable();window.scrollTo({top:0,behavior:'auto'});}
-    var rooms=h('section',{class:'home-rooms','aria-label':'מצב לפי אזור'});
-    SPACES.forEach(function(space){
-      var stat=summary.rooms[space.id];
-      rooms.appendChild(h('button',{type:'button',class:'home-room','aria-label':'מלאי '+space.label,onclick:function(){stock('all',space.id);}},
-        uiIcon(space.icon),h('strong',{text:space.label}),h('span',{text:productCount(stat.total)}),
-        h('span',{class:'home-needs',text:stat.attention?stat.attention+' להשלמה':'אין חוסרים'})));
-    });page.appendChild(rooms);
-    var statuses=h('div',{class:'home-status-summary'});
-    function statusSection(title,icon,rows){
-      var list=h('dl',{});rows.forEach(function(row){list.appendChild(h('div',{},h('dt',{text:row[0]}),h('dd',{dir:'auto',text:String(row[1])})));});
-      statuses.appendChild(h('section',{class:'home-status-section','aria-label':'מצב '+title},h('h2',{},uiIcon(icon),title),list));
+    var expiring=items.filter(function(item){var due=Home.expiry(item);return item.quantity>0&&due&&due.urgent;});
+    function section(title,rows,describe,empty){
+      rows.sort(function(a,b){return compareProducts(a,b);});
+      var list=h('section',{class:'home-action-list'},h('h2',{text:title}));
+      if(!rows.length)list.appendChild(h('p',{class:'home-empty-status',text:empty}));
+      rows.forEach(function(item){
+        list.appendChild(h('div',{class:'home-action-row'},
+          h('button',{type:'button',class:'home-item-link',onclick:function(){openForm(item);}},
+            itemThumb(item),h('span',{},h('strong',{text:itemName(item)}),h('small',{text:describe(item)}))),
+          title==='חוסרים'?stockShoppingButton(item):null));
+      });
+      page.appendChild(list);
     }
-    var inStock=items.filter(function(item){return item.quantity>0;}).length;
-    var expiring=items.filter(function(item){var expiry=Home.expiry(item);return item.quantity>0&&expiry&&expiry.urgent;}).length;
-    statusSection('מלאי','shelf',[['מוצרים שיש בבית',inStock],['להשלמה',summary.attention],['תוקף קרוב או עבר',expiring]]);
-    var estimate=Home.shoppingEstimate(shopping);
-    var shoppingRows=[['מוצרים ברשימה',shopping.length],['עלות משוערת',estimate.unknown===shopping.length&&shopping.length?'—':formatMoney(estimate.totalAgorot)]];
-    if(estimate.unknown)shoppingRows.push(['מוצרים ללא מחיר',estimate.unknown]);
-    statusSection('קניות','bag',shoppingRows);
-    var month=(window.PantryDB.getMonthlyLog()[ym()]||{}).expenses||[];
-    var monthLabel=new Intl.DateTimeFormat('he-IL',{month:'long',year:'numeric',timeZone:'Asia/Jerusalem'}).format(new Date());
-    statusSection('הוצאות','calendar',[[monthLabel,formatMoney(expenseTotal(month))],['רכישות שנרשמו',month.length]]);
-    page.appendChild(statuses);mountWorkspace(page);
+    section('תוקף קרוב',expiring,function(item){return item.expiryDate.split('-').reverse().join('.')+' · '+Home.expiry(item).label;},'אין מוצרים עם תוקף קרוב');
+    section('חוסרים',items.filter(Home.attention),function(item){return item.quantity<=0?'אזל מהמלאי':'נותרו '+formatQty(item.quantity)+' מתוך '+formatQty(item.desiredAmount);},'אין חוסרים');
+    mountWorkspace(page);
   }
 
   function itemById(id) {
@@ -1819,45 +1822,43 @@
       h('button',{type:'button',class:'step-btn',disabled:item.quantity<=0?'disabled':null,'aria-label':'הפחתת '+itemName(item),'data-focus-key':'minus-'+item.id,onclick:function(){changeQty(item,-1);}},'−'),
       h('div',{class:'step-value'},h('span',{class:'qty',text:formatQty(item.quantity)}),h('span',{class:'qty-unit',text:unit})),
       h('button',{type:'button',class:'step-btn primary','aria-label':'הוספת '+itemName(item),'data-focus-key':'plus-'+item.id,onclick:function(){changeQty(item,1);}},'+'));
-    var label=stock==='out'?null:stock==='low'?'נותרו '+formatQty(item.quantity)+' מתוך '+formatQty(item.desiredAmount):item.desiredAmount>0?'יעד בבית: '+formatQty(item.desiredAmount):t('categories.'+item.categoryId);
-    var card=h('article',{class:'card stock-'+stock},
+    var expiry=Home.expiry(item);
+    return h('article',{class:'inventory-line stock-'+stock},
       h('button',{type:'button',class:'item-open','aria-label':'עריכת '+itemName(item),'data-focus-key':'edit-'+item.id,onclick:function(){openForm(item);}},
-        itemThumb(item),h('span',{class:'card-info'},h('span',{class:'card-name',dir:'auto',text:itemName(item)}),
-          h('span',{class:'card-meta'},label?h('span',{class:'stock-label',text:label}):null,
-            !item.noExpiry&&item.expiryDate?h('span',{class:'expiry-label'+(Home.expiry(item)&&Home.expiry(item).urgent?' expiry-urgent':''),text:Home.expiry(item)?Home.expiry(item).label:''}):null,
-            Number.isSafeInteger(item.unitPriceAgorot)?h('span',{class:'item-price',text:formatMoney(item.unitPriceAgorot)+' / '+unit}):null))),stepper);
-    card.appendChild(finishedButton(item));
-    return card;
+        itemThumb(item),h('span',{class:'card-info'},h('strong',{class:'card-name',dir:'auto',text:itemName(item)}),
+          expiry?h('small',{class:expiry.urgent?'expiry-urgent':'',text:item.expiryDate.split('-').reverse().join('.')}):null)),
+      stepper,item.quantity<=0?stockShoppingButton(item):null);
   }
 
-  function finishedButton(item){
-    return h('button',{type:'button',class:'item-finished',text:item.quantity<=0?'אזל מהמלאי':'נגמר',disabled:item.quantity<=0,onclick:function(){
-      changeQty(item,-item.quantity).then(function(){var live=itemById(item.id);if(!live||live.quantity!==0)return;
-        showToast('המוצר נגמר. להוסיף לקניות?',function(){addToShoppingList({name:item.name,nameEn:item.nameEn,nameHe:item.nameHe,quantity:Math.max(1,item.desiredAmount||1),unit:item.unit,categoryId:item.categoryId,unitPriceAgorot:item.unitPriceAgorot});},'הוספה לקניות');
-      });
+  function stockShoppingButton(item){
+    var existing=findActiveShoppingByKey(shopKey(item),item.unit||'pcs');
+    if(existing)return h('small',{class:'stock-shopping-status',text:'ברשימת הקניות'});
+    return h('button',{type:'button',class:'stock-add-shopping',text:'הוספה לקניות',onclick:function(event){
+      var button=event.currentTarget;button.disabled=true;
+      addToShoppingList(Object.assign({},item,{quantity:Math.max(1,(item.desiredAmount||1)-item.quantity)}))
+        .catch(function(){button.disabled=false;showToast('לא ניתן להוסיף לקניות כרגע.');});
     }});
   }
 
   // ---- Actions ----
   var quantityQueues=Object.create(null);
+  function queueInventoryChange(id,task){
+    var pending=(quantityQueues[id]||Promise.resolve()).catch(function(){}).then(task);
+    quantityQueues[id]=pending;
+    function cleanup(){if(quantityQueues[id]===pending)delete quantityQueues[id];}
+    pending.then(cleanup,cleanup);return pending;
+  }
   function changeQty(item,delta) {
-    var id=item.id;
-    var operation=(quantityQueues[id]||Promise.resolve()).then(function(){
-      // Read the committed record per queued tap. Rapid taps cannot race each
-      // other, overwrite a fresher object, or count a failed write as a purchase.
-      return window.PantryDB.getItem(id).then(function(live){
+    return queueInventoryChange(item.id,function(){
+      return window.PantryDB.getItem(item.id).then(function(live){
         if(!live)return;
         var next=Math.max(0,live.quantity+delta),real=next-live.quantity;if(!real)return;
-        var updated=Object.assign({},live,{quantity:next});
-        return window.PantryDB.put(updated).then(function(saved){
-          Object.assign(item,saved);var current=itemById(id);if(current)Object.assign(current,saved);
+        return window.PantryDB.put(Object.assign({},live,{quantity:next})).then(function(saved){
+          Object.assign(item,saved);var current=itemById(item.id);if(current)Object.assign(current,saved);
           recordDelta(real);recomputeShortfall();refreshAfterMutation();return saved;
         });
       });
     }).catch(function(){showToast('הכמות לא השתנתה. לא ניתן לשמור כרגע; נסו שוב.');refreshAfterMutation();});
-    quantityQueues[id]=operation;
-    operation.then(function(){if(quantityQueues[id]===operation)delete quantityQueues[id];});
-    return operation;
   }
 
   function refresh() {
@@ -2125,7 +2126,7 @@
     unitSection.prepend(h('h3',{class:'editor-section-title',text:'סוג'}));
     stock.replaceChildren(h('div',{class:'editor-amount'},quantityTitle,quantityControls.querySelector('.editor-quantity')),unitSection,targetSection);
     identity.querySelector('.editor-identity-fields').appendChild(photoSection);
-    body.replaceChildren(identity,categorySection,stock,priceSection,where,expirySection,noteSection);
+    body.replaceChildren(identity,categorySection,stock,priceSection,expirySection,where,noteSection);
     if(packagesSection)body.appendChild(packagesSection);
     sheet.appendChild(body);
 
@@ -4165,7 +4166,11 @@
   // ---- Auth / boot ----
   function enterApp() {
     var uid = window.CurrentUser.id();
-    try{var savedStockView=localStorage.getItem('homestock.stockPresentation:'+uid);stockPresentation=['cards','table'].indexOf(savedStockView)>=0?savedStockView:window.matchMedia('(max-width:760px)').matches?'cards':'table';}catch(error){stockPresentation='table';}
+    stockLocation='all';
+    try{
+      var savedLocation=localStorage.getItem(stockLocationKey());
+      if(LOCATIONS.some(function(place){return place.id===savedLocation;}))stockLocation=savedLocation;
+    }catch(error){}
     try{inventoryPresentation=localStorage.getItem('homestock.inventoryView:'+uid)||(uid==='sigal'?'list':localStorage.getItem('homestock.inventoryView'))||'list';}catch(error){inventoryPresentation='list';}
     window.PantryDB.setUser(uid); // scope all data access to this user id
     window.I18N.setUser(uid); // load this user's language preference
