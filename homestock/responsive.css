@@ -302,9 +302,8 @@
 .settings-simple .settings-profile-section{display:block}.settings-simple .settings-profile-line{display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:14px;width:100%}.settings-profile-line>strong{overflow-wrap:anywhere}.settings-simple .settings-switch-user{margin:0;width:auto;min-height:44px;white-space:nowrap;padding:10px 14px;font-size:15px}.settings-simple .settings-inventory-section{border-block-end:0}.settings-simple .settings-data-section{border-block-end:2px solid var(--section-rule)}.settings-simple .settings-inventory-section>.settings-delete-link{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin:0;padding:10px 14px;min-height:44px;width:auto;border:1px solid #bd6666;background:#fff2f1;color:#a23333;border-radius:9px;font-size:15px;font-weight:500;cursor:pointer}.settings-delete-link .ui-icon{width:18px;height:18px}.settings-simple .settings-version{font-size:23px;font-weight:500;line-height:1.5;text-align:center;margin-block:12px 0;padding-block:20px 0;color:var(--primary)}.shared-connection-info{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px 20px;margin-block:20px 24px;padding-block:18px;border-block:1px solid var(--section-rule);font-size:15px;line-height:1.5}.shared-connection-info dt{color:var(--muted)}.shared-connection-info dd{margin:0;text-align:end;overflow-wrap:anywhere}
 @media(max-width:600px){.settings-simple .settings-profile-line{grid-template-columns:44px minmax(0,1fr) auto;gap:10px}.settings-simple .settings-profile-line .avatar{width:44px;height:44px;min-width:44px}.settings-simple .settings-switch-user{padding:8px 10px;font-size:13px}.settings-simple .settings-profile-line strong{font-size:17px}.settings-simple .settings-version{font-size:21px}.shared-connection-info{font-size:14px;gap:12px}}
 
-/* Visible affordances are permanent, including touch devices with no hover. */
+/* Keep comfortable touch targets and visible keyboard focus. */
 :root{--action-outline:#9ebcaf;--action-surface:#fff}
-body :where(button,a[href],summary,[role="button"],[role="option"],.ac-item):not(:focus-visible){outline:1px solid var(--action-outline);outline-offset:-1px}
 body :where(button,a[href],summary,[role="button"],[role="option"],.ac-item){border-radius:9px;touch-action:manipulation}
 body button{min-height:44px;min-width:44px}
 body :where(button,a[href],summary,[role="button"],[role="option"],.ac-item):focus-visible{outline:2px solid var(--primary);outline-offset:3px}
@@ -398,11 +397,11 @@ body :is(.sheet-close,.editor-delete,.stock-delete,.shopping-remove,.expense-rem
 
 /* Daily inventory uses plain rows and gives quantity controls their own space. */
 .mobile-workspace-menu{display:none}
-.location-tabs{display:flex;gap:18px;overflow-x:auto;border-block-end:1px solid var(--border);margin-block-end:8px}
+.location-tabs{display:flex;flex-wrap:wrap;gap:0 12px;border-block-end:1px solid var(--border);margin-block-end:4px}
 .location-tabs button{flex:none;min-height:44px;padding:0 3px;border:0;border-block-end:2px solid transparent;background:transparent;color:var(--muted);font:inherit;cursor:pointer}
 .location-tabs button[aria-pressed=true]{color:var(--primary-dark);border-block-end-color:var(--primary);font-weight:650}
 .stock-ledger,.home-action-list{background:transparent}
-.inventory-line,.home-action-row{display:flex;align-items:center;gap:12px;min-height:74px;border-block-end:1px solid var(--border);padding-block:8px}
+.inventory-line,.home-action-row{display:flex;align-items:center;gap:10px;min-height:58px;border-block-end:1px solid var(--border);padding-block:5px}
 .inventory-line>.item-open,.home-item-link{display:flex;align-items:center;gap:10px;flex:1;min-width:0;background:transparent;border:0;color:var(--text);text-align:start;padding:0;font:inherit;cursor:pointer}
 .inventory-line .card-info,.home-item-link>span:last-child{min-width:0;display:grid;gap:3px}
 .inventory-line .card-name{white-space:normal;overflow-wrap:anywhere}
@@ -415,7 +414,7 @@ body :is(.sheet-close,.editor-delete,.stock-delete,.shopping-remove,.expense-rem
 .inventory-line .step-value{min-width:28px;text-align:center}
 .inventory-line .qty-unit{display:block}
 .stock-add-shopping{min-height:44px;padding:6px 9px;border:1px solid var(--border);border-radius:6px;background:transparent;color:var(--primary-dark);font:inherit;font-size:13px;cursor:pointer}
-.home-action-list{margin-block:24px}.home-action-list h2{font-size:20px;margin:0;border-block-end:1px solid var(--border);padding-block-end:10px}
+.home-action-list{margin-block:18px}.home-action-list h2{font-size:20px;margin:0;border-block-end:1px solid var(--border);padding-block-end:10px}
 .shopping-workspace .shopping-items{gap:0}
 .shopping-workspace .shopping-row{background:transparent;border:0;border-block-end:1px solid var(--border);border-radius:0;padding-inline:0}
 .shopping-row>.inline-purchase{grid-column:1/-1;grid-row:4;padding:12px 0;border-block-start:1px solid var(--border);min-width:0}
@@ -436,3 +435,27 @@ body :is(.sheet-close,.editor-delete,.stock-delete,.shopping-remove,.expense-rem
  .inline-purchase-fields>label:last-child{grid-column:1/-1}
 }
 .home-overview .stock-header .header-add{width:auto;min-height:48px;height:auto;padding:10px 14px;gap:8px;white-space:nowrap}
+
+/* Use separators for lists and reserve frames for inputs and primary actions. */
+.stock-workspace .stock-header,.home-overview .stock-header,.shopping-workspace .kitchen-header{padding-block-end:12px;margin-block-end:14px;border-block-end-width:1px}
+.stock-search{margin-block-end:8px}
+.stock-workspace .stock-header .header-add,.home-overview .stock-header .header-add{min-width:0;padding:8px 12px;min-height:44px}
+.shopping-workspace .shopping-brief{padding:10px 0;margin-block-end:8px;gap:8px}
+.shopping-workspace .shopping-brief strong{font-size:22px}
+.shopping-workspace .shopping-page{padding-block:6px}
+.shopping-workspace .shopping-row{padding-block:8px}
+.shopping-row>.shopping-item-open .card-name,.home-item-link strong{white-space:normal;overflow-wrap:anywhere;max-width:100%;text-overflow:clip}
+.shopping-row .shopping-identity,.inline-purchase-fields>*{min-width:0}
+.inline-purchase-fields .editor-caption{margin-block:0}
+.inline-purchase-fields .price-field{display:block}
+.inline-purchase-fields .price-field .price-estimate:empty,.inline-purchase .editor-error:empty{display:none}
+@media(max-width:1023px){
+ .mobile-workspace-menu{margin-block-end:0}
+ .mobile-workspace-menu summary{font-size:14px}
+}
+@media(max-width:600px){
+ .location-tabs{gap:0 6px}
+ .location-tabs button{font-size:14px;padding-inline:4px}
+ .inventory-line .card-name{font-size:15px}
+ .shopping-workspace .shopping-row{grid-template-columns:116px minmax(0,1fr) 66px;gap:6px}
+}
