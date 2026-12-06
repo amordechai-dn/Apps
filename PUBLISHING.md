@@ -19,7 +19,7 @@ Create a JSON allowlist containing only the files required by browsers, with for
 
 This is an example, not a universal file list. An app may publish JSON research snapshots or a public catalog only after its agent reviews that content as safe to publish. Exclude user records, vaults, household data, credentials, private documents, archives, tests, tooling and source maps. Ordinary browser JavaScript is publicly readable even when development source/history stays private.
 
-The target is one private repository per app for its source and data. Do not create an additional repository without the user's explicit authorization. Public development files may be maintained under the app's `.dev/` folder only after review for public release; they are preserved by the publisher and excluded from Pages, but remain public on GitHub. Do not publish private content here. Existing data repositories are not to be consolidated or deleted without a specifically authorized migration.
+The target is one private repository named `<appname>-priv` per app for its source and data. Do not create an additional repository without the user's explicit authorization. Public development files may be maintained under the app's `.dev/` folder only after review for public release; they are preserved by the publisher and excluded from Pages, but remain public on GitHub. Do not publish private content here. Existing data repositories are not to be consolidated or deleted without a specifically authorized migration.
 
 ## 2. Use your own public-repository checkout
 
