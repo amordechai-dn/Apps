@@ -15,7 +15,7 @@ Each app agent owns its folder and its app-specific source/deployment work. No a
 
 The target organization is ONE shared public `Apps` repository for the sites and published browser assets, and ONE private repository per app named `<appname>-priv` for its private source and data. Do not create an additional repository or move private content into this public repository without the user's explicit authorization. Existing private data repositories must be preserved until a specific data consolidation is designed and explicitly authorized; the target organization alone does not authorize moving user data or deleting repositories. Each app agent owns its source and data migration, including updating and verifying references when a repository is renamed. Public development files may live in that app's `.dev/` folder only after review for public release; that folder is public on GitHub but excluded from Pages.
 
-Hosting migration does NOT authorize moving, re-encrypting, deleting or consolidating live user data. In particular, preserve HomeStock's two household repositories, photographs, sync revisions/tombstones and notification workflows until a separate data migration is designed and authorized. Base64 is not encryption. Do not describe currently unencrypted data as application-encrypted.
+Hosting migration does NOT authorize moving, re-encrypting, deleting or consolidating live user data. In particular, preserve HomeStock's separate household paths, photographs, sync revisions/tombstones and notification workflows unless a specific change is designed and authorized. Base64 is not encryption. Do not describe currently unencrypted data as application-encrypted.
 
 ## Publication
 

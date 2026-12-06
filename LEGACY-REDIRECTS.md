@@ -11,4 +11,4 @@ The user chose to retire the old websites and their redirects. On 6 December 202
 
 These legacy URLs are no longer maintained as redirects. Cached workers and installed shortcuts can behave differently across devices, so open and install the current address directly. Do not recreate old sites or direct users to clear site data without authorization. Each app agent owns app-specific device and notification cutover checks.
 
-All releases go to the four folders in `Apps`, deployed together by its single Pages workflow. Private source, household repositories, backups, and user data remain outside this public repository.
+All releases go to the four folders in `Apps`, deployed together by its single Pages workflow. Private source, household data, and backups remain outside this public repository.
