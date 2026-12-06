@@ -396,9 +396,10 @@ body :is(.sheet-close,.editor-delete,.stock-delete,.shopping-remove,.expense-rem
 .stock-workspace .item-finished:disabled{color:#a53232;background:#fff0ef;border:1px solid #e8b7b3;opacity:1;cursor:default}
 
 /* Daily inventory uses plain rows and gives quantity controls their own space. */
-.location-tabs{display:flex;flex-wrap:wrap;gap:0 12px;border-block-end:1px solid var(--border);margin-block-end:4px}
-.location-tabs button{flex:none;min-height:44px;padding:0 3px;border:0;border-block-end:2px solid transparent;background:transparent;color:var(--muted);font:inherit;cursor:pointer}
-.location-tabs button[aria-pressed=true]{color:var(--primary-dark);border-block-end-color:var(--primary);font-weight:650}
+.location-tabs{display:grid;gap:6px;max-inline-size:24rem;margin-block-end:12px}
+.location-tab-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.location-tabs button{min-inline-size:0;min-block-size:44px;padding:5px 8px;border:1px solid #8ea99e;background:#fff;color:var(--text);font:inherit;cursor:pointer}
+.location-tabs button[aria-pressed=true]{color:#fff;background:var(--primary-dark);border-color:var(--primary-dark);font-weight:650}
 .stock-ledger,.home-action-list{background:transparent}
 .inventory-line,.home-action-row{display:flex;align-items:center;gap:10px;min-height:58px;border-block-end:1px solid var(--border);padding-block:5px}
 .inventory-line>.item-open,.home-item-link{display:flex;align-items:center;gap:10px;flex:1;min-width:0;background:transparent;border:0;color:var(--text);text-align:start;padding:0;font:inherit;cursor:pointer}
@@ -453,7 +454,6 @@ body :is(.sheet-close,.editor-delete,.stock-delete,.shopping-remove,.expense-rem
 .inline-purchase-fields .price-field .price-estimate:empty,.inline-purchase .editor-error:empty{display:none}
 
 @media(max-width:600px){
- .location-tabs{gap:0 6px}
  .location-tabs button{font-size:14px;padding-inline:4px}
  .inventory-line .card-name{font-size:15px}
  .shopping-workspace .shopping-row{grid-template-columns:116px minmax(0,1fr) 66px;gap:6px}

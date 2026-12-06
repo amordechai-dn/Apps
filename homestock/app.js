@@ -1700,13 +1700,20 @@
     if(stockQuery)searchBox.appendChild(h('button',{type:'button',class:'stock-search-clear','aria-label':'ניקוי החיפוש',text:'×',onclick:function(){stockQuery='';renderStockTable();var field=document.querySelector('.stock-search input');if(field)field.focus({preventScroll:true});}}));
     page.appendChild(searchBox);
     var locations=h('div',{class:'location-tabs',role:'group','aria-label':'מיקום במלאי'});
-    [{id:'all',label:'הכול'}].concat(LOCATIONS).forEach(function(place){
-      locations.appendChild(h('button',{type:'button','aria-pressed':String(stockLocation===place.id),
-        'data-focus-key':'stock-location-'+place.id,text:place.label||(place.id==='House'?'כללי':t('locations.'+place.id)),onclick:function(){
-          stockLocation=place.id;
-          try{localStorage.setItem(stockLocationKey(),stockLocation);}catch(error){}
-          renderCurrentView();
-        }}));
+    var locationGroups=[[{id:'all',label:'הכל'}]].concat(SPACES.map(function(space){
+      return LOCATIONS.filter(function(place){return place.space===space.id;});
+    }));
+    locationGroups.forEach(function(group){
+      var row=h('div',{class:'location-tab-row'});
+      group.forEach(function(place){
+        row.appendChild(h('button',{type:'button','aria-pressed':String(stockLocation===place.id),
+          'data-focus-key':'stock-location-'+place.id,text:place.label||(place.id==='House'?'כללי':t('locations.'+place.id)),onclick:function(){
+            stockLocation=place.id;
+            try{localStorage.setItem(stockLocationKey(),stockLocation);}catch(error){}
+            renderCurrentView();
+          }}));
+      });
+      locations.appendChild(row);
     });
     page.appendChild(locations);
     var selected=Home.select(items,{query:stockQuery}).filter(function(item){return stockLocation==='all'||item.location===stockLocation;});
