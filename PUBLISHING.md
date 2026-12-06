@@ -5,7 +5,7 @@ Shared site: `https://amordechai-dn.github.io/Apps/`
 
 Reserved paths: `osh/`, `mmp/`, `homestock/`, `italy-trip/`. MMP uses **mmp**, not mpp.
 
-All four apps are published under the shared site. Each app agent owns its release and publishes only its assigned folder. Legacy URLs currently redirect to the shared site; their planned retirement and prerequisites are documented in `LEGACY-REDIRECTS.md`.
+All four apps are published under the shared site. Each app agent owns its release and publishes only its assigned folder. Legacy hosting and redirects have been retired; see `LEGACY-REDIRECTS.md`.
 
 ## 1. Prepare assets in the app's development checkout
 
@@ -58,6 +58,6 @@ The Pages artifact explicitly includes hidden files because `.app-release.json` 
 
 One serialized Pages workflow checks out CURRENT main, validates every released app and publishes the complete combined `.site/` directory. App agents do not deploy separate app-only artifacts. An app without a release remains labelled unpublished on the portal.
 
-Wait for that workflow to succeed. Check the live `<slug>/.app-release.json`, app UI version, paths, navigation, update behavior and app-specific smoke tests. Test under the real Pages prefix, not only at localhost root. An old site may remain active while the new path is verified; do not delete old hosting or real data.
+Wait for that workflow to succeed. Check the live `<slug>/.app-release.json`, app UI version, paths, navigation, update behavior and app-specific smoke tests. Test under the real Pages prefix, not only at localhost root. Preserve user data and backups.
 
 Shared workflow, registry and tools are maintained centrally. If an app needs a new shared capability, propose it rather than modifying shared configuration during an app release.
