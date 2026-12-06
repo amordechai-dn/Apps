@@ -1,5 +1,5 @@
-import {categoryGroup,normalizeName} from './defaults.js?v=1.10.1';
-export const VERSION='1.10.1';
+import {categoryGroup,normalizeName} from './defaults.js?v=1.10.2';
+export const VERSION='1.10.2';
 export const uid=()=>crypto.randomUUID();
 export const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 export const monthNow=()=>today().slice(0,7);
@@ -123,7 +123,7 @@ export function purchasePlan(db,t){
  if(t.type!=='expenses')return null;
  if(t.refundOf){const original=db.entities[t.refundOf];if(!original)return null;t={...original,date:t.date,planned:original.date?.slice(0,7)===t.date?.slice(0,7)?original.planned:undefined,refundOf:null};}
  const plans=list(db,'planned').filter(p=>p.type==='expenses'&&p.month===t.date?.slice(0,7));
- if(t.planned)return plans.find(p=>p.id===t.planned)||null;
+ const linked=plans.find(p=>p.id===t.planned);if(linked)return linked;
  const name=normalizeName(t.place||t.name||'');
  const matches=plans.filter(p=>p.status!=='skipped'&&name&&normalizeName(p.place||p.name||'')===name);
  return matches.length===1?matches[0]:null;
@@ -137,6 +137,21 @@ export function expenseProgress(db,p){
  }
  return {spent,pending,count,remaining:Math.max(0,p.amount-spent),over:Math.max(0,spent-p.amount)};
 }
+function assertPlanMonth(p,t){
+ if(!p||p.deleted||p.type!==t.type||p.month!==t.date?.slice(0,7))throw Error('תאריך התנועה חייב להיות בחודש של הפריט המתוכנן');
+}
+export function saveTransaction(db,values){
+ const t={...values,kind:'transaction'};
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(t.date))throw Error('יש להזין תאריך תקין');
+ if(t.type!=='expenses'&&t.planned)assertPlanMonth(db.entities[t.planned],t);
+ // Recurring destination plans must exist before resolving an edited purchase.
+ ensureMonth(db,t.date.slice(0,7));
+ if(t.type==='expenses'&&!t.refundOf){
+  const linked=purchasePlan(db,t);delete t.planned;
+  if(linked)t.planned=linked.id;
+ }
+ return put(db,t);
+}
 export function addPurchase(db,id,values){
  const p=db.entities[id];
  if(!p||p.deleted||p.type!=='expenses'||p.status==='skipped'||values.date?.slice(0,7)!==p.month)throw Error('יש לשייך את הקנייה לתכנון פעיל באותו חודש');
@@ -145,7 +160,7 @@ export function addPurchase(db,id,values){
 export function totals(db,month){let income=0,expenses=0,savings=0,pending=0,estimated=0;for(const t of transactions(db,month)){const n=ils(t);if(n===null){pending++;continue}if(t.estimated)estimated++;if(t.type==='income')income+=n;if(t.type==='expenses')expenses+=t.refundOf?-n:n;if(t.type==='savings')savings+=n}const plans=list(db,'planned').filter(x=>x.month===month),m=list(db,'month').find(x=>x.month===month);let commitments=plans.filter(x=>x.status!=='skipped'&&x.type!=='income').reduce((s,x)=>s+(x.type==='expenses'?expenseProgress(db,x).remaining:x.status==='pending'?x.amount:0),0);return {income,expenses,savings,pending,estimated,remain:income-expenses-savings,available:income-expenses-savings-commitments,commitments,plannedIncome:plans.filter(x=>x.status!=='skipped'&&x.type==='income').reduce((s,x)=>s+x.amount,0),plannedSavings:plans.filter(x=>x.status!=='skipped'&&x.type==='savings').reduce((s,x)=>s+x.amount,0),plannedExpenses:monthlyExpenseBudget(db,month),expenseRemaining:monthlyExpenseBudget(db,month)-expenses,plannedSpecificExpenses:plans.filter(p=>p.type==='expenses'&&p.status!=='skipped').reduce((sum,p)=>sum+p.amount,0)}}
 export function spent(db,month,category){return transactions(db,month).filter(t=>t.type==='expenses'&&t.category===category).reduce((s,t)=>s+(ils(t)||0)*(t.refundOf?-1:1),0)}
 export function confirmationDate(p){return p.type==='expenses'?dateFor(p.month,Number(today().slice(-2))):dateFor(p.month,p.day)}
-export function confirm(db,id,changes={}){const p=db.entities[id];if(!p||p.deleted||p.status!=='pending')throw Error('הפריט כבר אושר או דולג');const t=put(db,{kind:'transaction',type:p.type,name:p.name,category:p.category,place:p.place,amount:p.amount,currency:'ILS',date:confirmationDate(p),...changes,id:'transaction:'+p.id,planned:p.id});put(db,{...p,status:'paid',transaction:t.id});return t}
+export function confirm(db,id,changes={}){const p=db.entities[id];if(!p||p.deleted||p.status!=='pending')throw Error('הפריט כבר אושר או דולג');const values={kind:'transaction',type:p.type,name:p.name,category:p.category,place:p.place,amount:p.amount,currency:'ILS',date:confirmationDate(p),...changes,id:'transaction:'+p.id,planned:p.id};assertPlanMonth(p,values);const t=put(db,values);put(db,{...p,status:'paid',transaction:t.id});return t}
 export function deleteTransaction(db,id){const t=db.entities[id];if(list(db,'transaction').some(x=>x.refundOf===id))throw Error('יש למחוק תחילה את ההחזרים המקושרים');remove(db,id);if(t?.planned&&db.entities[t.planned])put(db,{...db.entities[t.planned],status:'pending',transaction:null})}
 export function refund(db,id,amount,date){const original=db.entities[id];if(!original||original.type!=='expenses'||original.refundOf)throw Error('אפשר להחזיר הוצאה בלבד');const returned=list(db,'transaction').filter(t=>t.refundOf===id).reduce((s,t)=>s+t.amount,0);if(!(amount>0)||returned+amount>original.amount)throw Error('ההחזר גדול מיתרת ההוצאה');return put(db,{kind:'transaction',type:'expenses',name:`החזר · ${original.name}`,category:original.category,place:original.place,amount,currency:original.currency,date,refundOf:id})}
 export function validate(db){if(!db||db.schema!==1||typeof db.id!=='string'||!db.entities||typeof db.entities!=='object'||Array.isArray(db.entities)||Object.keys(db.entities).length>100000)throw Error('קובץ נתונים לא תקין');for(const [id,e] of Object.entries(db.entities)){if(e.id!==id||typeof e.kind!=='string'||(e.amount!==undefined&&(!Number.isSafeInteger(e.amount)||e.amount<0)))throw Error('רשומה לא תקינה בקובץ');}return db}

@@ -1,9 +1,9 @@
-import * as M from './model.js?v=1.10.1';
-import * as V from './vault.js?v=1.10.1';
-import * as S from './sync.js?v=1.10.1';
-import {rememberSession,restoreSession,forgetSession} from './session.js?v=1.10.1';
-import {seedDefaults,hasUserContent,findPlace,normalizeName,categoryGroup,expenseGroupLabels} from './defaults.js?v=1.10.1';
-import {startUpdates} from './updates.js?v=1.10.1';
+import * as M from './model.js?v=1.10.2';
+import * as V from './vault.js?v=1.10.2';
+import * as S from './sync.js?v=1.10.2';
+import {rememberSession,restoreSession,forgetSession} from './session.js?v=1.10.2';
+import {seedDefaults,hasUserContent,findPlace,normalizeName,categoryGroup,expenseGroupLabels} from './defaults.js?v=1.10.2';
+import {startUpdates} from './updates.js?v=1.10.2';
 const root=document.querySelector('#root'),modal=document.querySelector('#modal');
 let db=null,key=null,raw=null,sessionPin=null,month=M.monthNow(),view='overview',saving=Promise.resolve(),syncing=false,syncHealth='idle',syncMessage='',autoTimer=null,lastFocus=null,uiEpoch=0;
 // Scroll belongs to the page and month that are currently rendered, not the
@@ -138,7 +138,7 @@ bindForm(async f=>{const name=f.get('name').trim(),amount=cents(f.get('amount'))
 if(old&&!old.refundOf&&type==='expenses'){const refs=M.list(db,'transaction').filter(x=>x.refundOf===old.id);if(refs.length&&(currency!==old.currency||refs.reduce((s,x)=>s+x.amount,0)>amount))throw Error('אי אפשר לשנות מטבע או להקטין סכום מתחת להחזרים שכבר נרשמו');}
 if(currency==='USD')Object.assign(transaction,await S.rateFor(db,date));else{delete transaction.rate;delete transaction.rateDate;delete transaction.estimated}
 if(type==='expenses'){const place=findPlace(places,name);if(!place||f.has('updateDefault'))M.put(db,{...place,kind:'place',name,category})}
-const link=p?.id||f.get('planned');if(link&&!old){if(type==='expenses')M.addPurchase(db,link,transaction);else M.confirm(db,link,transaction);}else M.put(db,transaction);M.ensureMonth(db,date.slice(0,7));month=date.slice(0,7);close();await changed(p&&type!=='expenses'?'אושר ונרשם':'התנועה נשמרה')})}
+const link=p?.id||f.get('planned');if(link&&!old){if(type==='expenses')M.addPurchase(db,link,transaction);else M.confirm(db,link,transaction);}else M.saveTransaction(db,transaction);M.ensureMonth(db,date.slice(0,7));month=date.slice(0,7);close();await changed(p&&type!=='expenses'?'אושר ונרשם':'התנועה נשמרה')})}
 function refundForm(id){const t=db.entities[id],returned=M.list(db,'transaction').filter(x=>x.refundOf===id).reduce((s,x)=>s+x.amount,0);sheet('החזר · '+t.name,`<form><p class="note">ההחזר יפחית הוצאות בחודש שבו התקבל. נותר להחזר: ${(t.amount-returned)/100} ${t.currency==='USD'?'דולר':'שקלים'}.</p><label>סכום ההחזר${numberInput('amount',(t.amount-returned)/100)}</label><label>תאריך קבלת ההחזר<input type="date" name="date" value="${M.today()}" required></label><button class="primary wide">רישום החזר</button></form>`);bindForm(async f=>{const r=M.refund(db,id,cents(f.get('amount')),f.get('date'));if(r.currency==='USD')M.put(db,{...r,...await S.rateFor(db,r.date)});M.ensureMonth(db,r.date.slice(0,7));month=r.date.slice(0,7);close();await changed('ההחזר נרשם')})}
 function ask(title,text,fn){sheet(title,`<p>${esc(text)}</p><div class="form-actions">${action('cancel','ביטול')}${action('accept','אישור','','primary')}</div>`);modal.querySelector('[data-action=accept]').onclick=async()=>{try{await fn();close()}catch(e){err(e)}}}
 function syncStatus(){
