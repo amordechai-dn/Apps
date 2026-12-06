@@ -1800,6 +1800,9 @@
     pageAddress('inventory');currentView='inventory';shoppingListEl=null;shoppingListMode=null;
     inventoryFilterButtons=[];inventoryTitle=null;cardRefs={};prepareWorkspace();
     var page=h('main',{class:'kitchen-workspace home-overview',id:'main-content',tabindex:'-1'});
+    page.appendChild(h('div',{class:'home-mobile-brand brand'},
+      h('span',{class:'brand-mark','aria-hidden':'true',html:window.HomeStockBrand.svg()}),
+      h('span',{class:'brand-word',dir:'ltr',text:'HomeStock'})));
     page.appendChild(h('header',{class:'kitchen-header stock-header'},h('h1',{text:'בית'}),
       actionButton('הוספת מוצר','plus','kitchen-button primary header-add',openProductEntry)));
     var expiring=items.filter(function(item){var due=Home.expiry(item);return item.quantity>0&&due&&due.urgent;});

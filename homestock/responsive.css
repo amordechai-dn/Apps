@@ -509,3 +509,10 @@ body :is(.sheet-close,.editor-delete,.stock-delete,.shopping-remove,.expense-rem
  .monthly-content .expense-row{grid-template-columns:minmax(0,1fr) minmax(0,auto) 44px;gap:6px}
  .monthly-content .expense-row-amount{max-width:10ch}
 }
+
+
+.home-overview .home-mobile-brand{display:none}
+@media(max-width:1023px){
+ .home-overview .home-mobile-brand{display:flex;margin-block-end:4px}
+ .home-mobile-brand .brand-mark{inline-size:32px;block-size:32px}
+}
