@@ -46,12 +46,13 @@ def deploy(site,branch,state):
  # Select the orphan redirect branch, leaving main and all original source files intact.
  api(route+'/pages','PUT',{'build_type':'legacy','source':{'branch':branch,'path':'/'}})
  api(route+'/pages/builds','POST',queued_ok=True)
- prior.update(commit=commit,branch=branch,target='/Apps/'+site['slug']+'/');save(state)
+ prior.update(commit=commit,branch=branch,target='/Apps/'+site['slug']+'/',verified=False);save(state)
  print(json.dumps({'repo':repo,'redirectCommit':commit,'target':prior['target'],'restoreArchived':prior['wasArchived']}),flush=True)
 def finalize(site,state):
  repo=site['repo'];route='repos/'+OWNER+'/'+repo;entry=state[repo]
- build=api(route+'/pages/builds/latest')
- if build.get('status')!='built' or build.get('commit')!=entry['commit']:raise RuntimeError('Redirect build is not verified yet: '+repo+' '+json.dumps({k:build.get(k) for k in ['status','commit']}))
+ if not entry.get('verified'):
+  build=api(route+'/pages/builds/latest')
+  if build.get('status')!='built' or build.get('commit')!=entry['commit']:raise RuntimeError('Redirect build is not verified yet: '+repo+' '+json.dumps({k:build.get(k) for k in ['status','commit']}))
  base='https://'+OWNER+'.github.io/'+repo+'/'
  def fetch(name):
   with urlopen(Request(base+name+'?migration='+entry['commit'],headers={'Cache-Control':'no-cache'}),timeout=20) as response:return response.read().decode()
@@ -61,7 +62,7 @@ def finalize(site,state):
  assert '9000.0.0' in fetch('sw.js')
  assert api(route+'/pages')['source']=={'branch':entry['branch'],'path':'/'}
  head=api(route+'/git/ref/heads/'+entry['defaultBranch'])['object']['sha']
- if entry['wasArchived']:api(route,'PATCH',{'archived':True})
+ if entry['wasArchived'] and not api(route)['archived']:api(route,'PATCH',{'archived':True})
  entry['verified']=True;entry['defaultBranchUnchanged']=head==entry['originalHead'];save(state)
  print(json.dumps({'repo':repo,'redirectVerified':True,'defaultBranchUnchanged':entry['defaultBranchUnchanged'],'archived':api(route)['archived']}),flush=True)
 if __name__=='__main__':

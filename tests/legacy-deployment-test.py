@@ -51,6 +51,8 @@ class DeploymentTests(unittest.TestCase):
    if 'legacy-migration.json' in url:return Response(json.dumps({'format':'apps-legacy-redirect-v1','target':'/Apps/osh/'}))
    if 'index.html' in url:return Response('<body data-legacy-retired="true">')
    return Response('9000.0.0')
-  with patch.object(m,'urlopen',fetch):m.finalize(site,state)
+  with patch.object(m,'urlopen',fetch):
+   m.finalize(site,state);before=len(self.calls);m.finalize(site,state)
+   self.assertFalse(any('/pages/builds/' in path for path,method,body in self.calls[before:]))
   self.assertTrue(self.meta['archived']);self.assertTrue(state['Osh-site']['defaultBranchUnchanged']);self.assertTrue(state['Osh-site']['verified'])
 if __name__=='__main__':unittest.main()
