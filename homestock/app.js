@@ -1635,8 +1635,6 @@
     return h('button', { type: 'button', class: cls, 'aria-label':label, onclick: function(event){
       if(cls.split(' ').indexOf('nav-link')>=0){
         if(event.currentTarget.getAttribute('aria-current')==='page')return;
-        var menu=event.currentTarget.closest('.kitchen-nav').querySelector('.mobile-workspace-menu');
-        if(menu)menu.open=false;
         transitionPage(function(){action();});
       }else action(event);
     } }, uiIcon(icon), h('span', {class:cls.split(' ').indexOf('nav-link')>=0?'nav-label-full':'',text:label}),
@@ -1682,10 +1680,6 @@
     links.appendChild(actionButton('רשימת קניות','bag','nav-link' + (currentView === 'shopping' ? ' active':''),openShopping));
     links.appendChild(actionButton('הוצאות','calendar','nav-link nav-monthly'+(currentView==='expenses'?' active':''),openMonthly));
     links.appendChild(actionButton('הגדרות','settings','nav-link nav-settings'+(currentView==='settings'?' active':''),openSettings));
-    var menu=h('details',{class:'mobile-workspace-menu'},
-      h('summary',{'aria-label':'תפריט'},uiIcon('settings'),h('span',{text:'תפריט'})),
-      actionButton('הגדרות','settings','btn ghost',function(){menu.open=false;openSettings();}));
-    links.appendChild(menu);
     nav.appendChild(links);
     nav.appendChild(h('span',{class:'save-status','data-save-status':'',role:'status',text:githubStatusText()}));
     links.querySelector('.nav-settings').appendChild(h('span',{class:'nav-app-version','data-app-version':'','aria-hidden':'true',text:'v.'+String(window.APP_VERSION||'').replace(/^v/,'')}));

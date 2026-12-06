@@ -396,7 +396,6 @@ body :is(.sheet-close,.editor-delete,.stock-delete,.shopping-remove,.expense-rem
 .stock-workspace .item-finished:disabled{color:#a53232;background:#fff0ef;border:1px solid #e8b7b3;opacity:1;cursor:default}
 
 /* Daily inventory uses plain rows and gives quantity controls their own space. */
-.mobile-workspace-menu{display:none}
 .location-tabs{display:flex;flex-wrap:wrap;gap:0 12px;border-block-end:1px solid var(--border);margin-block-end:4px}
 .location-tabs button{flex:none;min-height:44px;padding:0 3px;border:0;border-block-end:2px solid transparent;background:transparent;color:var(--muted);font:inherit;cursor:pointer}
 .location-tabs button[aria-pressed=true]{color:var(--primary-dark);border-block-end-color:var(--primary);font-weight:650}
@@ -424,13 +423,7 @@ body :is(.sheet-close,.editor-delete,.stock-delete,.shopping-remove,.expense-rem
 .inline-purchase .actions{display:flex;flex-wrap:wrap;gap:8px;margin-block-start:10px}
 @media(max-width:1023px){
  .kitchen-nav .nav-links{grid-template-columns:repeat(5,minmax(0,1fr))}
- .kitchen-nav .nav-settings{display:none}
- .mobile-workspace-menu{display:block;position:relative;min-width:0}
- .mobile-workspace-menu summary{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;min-height:56px;cursor:pointer;color:var(--muted);font-size:12px}
- .mobile-workspace-menu summary::-webkit-details-marker{display:none}
- .mobile-workspace-menu summary .ui-icon{width:22px;height:22px}
- .mobile-workspace-menu[open] summary{color:var(--primary-dark)}
- .mobile-workspace-menu>.btn{position:absolute;inset-inline-end:0;inset-block-end:100%;z-index:1;min-width:120px;margin-block-end:6px;background:#fff;border:1px solid var(--border);white-space:nowrap}
+
 }
 @media(max-width:600px){
  .inventory-line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px}
@@ -453,10 +446,7 @@ body :is(.sheet-close,.editor-delete,.stock-delete,.shopping-remove,.expense-rem
 .inline-purchase-fields .editor-caption{margin-block:0}
 .inline-purchase-fields .price-field{display:block}
 .inline-purchase-fields .price-field .price-estimate:empty,.inline-purchase .editor-error:empty{display:none}
-@media(max-width:1023px){
- .mobile-workspace-menu{margin-block-end:0}
- .mobile-workspace-menu summary{font-size:14px}
-}
+
 @media(max-width:600px){
  .location-tabs{gap:0 6px}
  .location-tabs button{font-size:14px;padding-inline:4px}
