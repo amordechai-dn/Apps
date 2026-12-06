@@ -1635,6 +1635,8 @@
     return h('button', { type: 'button', class: cls, 'aria-label':label, onclick: function(event){
       if(cls.split(' ').indexOf('nav-link')>=0){
         if(event.currentTarget.getAttribute('aria-current')==='page')return;
+        var menu=event.currentTarget.closest('.kitchen-nav').querySelector('.mobile-workspace-menu');
+        if(menu)menu.open=false;
         transitionPage(function(){action();});
       }else action(event);
     } }, uiIcon(icon), h('span', {class:cls.split(' ').indexOf('nav-link')>=0?'nav-label-full':'',text:label}),
@@ -1660,10 +1662,6 @@
     var position=same?{x:window.scrollX||0,y:window.scrollY||0}:null;
     var regions=same?Array.prototype.map.call(old.querySelectorAll('[data-scroll-key]'),function(node){return {key:node.getAttribute('data-scroll-key'),left:node.scrollLeft,top:node.scrollTop};}):[];
     page.setAttribute('data-view',currentView);
-    var menu=h('details',{class:'mobile-workspace-menu'},
-      h('summary',{'aria-label':'תפריט'},uiIcon('settings'),h('span',{text:'תפריט'})),
-      actionButton('הגדרות','settings','btn ghost',function(){menu.open=false;openSettings();}));
-    page.prepend(menu);
     if(old)old.replaceWith(page);else root.replaceChildren(root.querySelector('.kitchen-nav'),page);
     if(position&&!restoringNavigation){
       regions.forEach(function(saved){var next=Array.prototype.find.call(page.querySelectorAll('[data-scroll-key]'),function(node){return node.getAttribute('data-scroll-key')===saved.key;});if(next){next.scrollLeft=saved.left;next.scrollTop=saved.top;}});
@@ -1684,6 +1682,10 @@
     links.appendChild(actionButton('רשימת קניות','bag','nav-link' + (currentView === 'shopping' ? ' active':''),openShopping));
     links.appendChild(actionButton('הוצאות','calendar','nav-link nav-monthly'+(currentView==='expenses'?' active':''),openMonthly));
     links.appendChild(actionButton('הגדרות','settings','nav-link nav-settings'+(currentView==='settings'?' active':''),openSettings));
+    var menu=h('details',{class:'mobile-workspace-menu'},
+      h('summary',{'aria-label':'תפריט'},uiIcon('settings'),h('span',{text:'תפריט'})),
+      actionButton('הגדרות','settings','btn ghost',function(){menu.open=false;openSettings();}));
+    links.appendChild(menu);
     nav.appendChild(links);
     nav.appendChild(h('span',{class:'save-status','data-save-status':'',role:'status',text:githubStatusText()}));
     links.querySelector('.nav-settings').appendChild(h('span',{class:'nav-app-version','data-app-version':'','aria-hidden':'true',text:'v.'+String(window.APP_VERSION||'').replace(/^v/,'')}));

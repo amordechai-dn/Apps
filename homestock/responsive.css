@@ -423,10 +423,14 @@ body :is(.sheet-close,.editor-delete,.stock-delete,.shopping-remove,.expense-rem
 .inline-purchase-fields .price-field{margin:0}
 .inline-purchase .actions{display:flex;flex-wrap:wrap;gap:8px;margin-block-start:10px}
 @media(max-width:1023px){
- .kitchen-nav .nav-links{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .kitchen-nav .nav-links{grid-template-columns:repeat(5,minmax(0,1fr))}
  .kitchen-nav .nav-settings{display:none}
- .mobile-workspace-menu{display:block;margin-block-end:10px;width:max-content}
- .mobile-workspace-menu summary{display:flex;align-items:center;gap:6px;min-height:44px;cursor:pointer;color:var(--primary-dark)}
+ .mobile-workspace-menu{display:block;position:relative;min-width:0}
+ .mobile-workspace-menu summary{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;min-height:56px;cursor:pointer;color:var(--muted);font-size:12px}
+ .mobile-workspace-menu summary::-webkit-details-marker{display:none}
+ .mobile-workspace-menu summary .ui-icon{width:22px;height:22px}
+ .mobile-workspace-menu[open] summary{color:var(--primary-dark)}
+ .mobile-workspace-menu>.btn{position:absolute;inset-inline-end:0;inset-block-end:100%;z-index:1;min-width:120px;margin-block-end:6px;background:#fff;border:1px solid var(--border);white-space:nowrap}
 }
 @media(max-width:600px){
  .inventory-line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px}
