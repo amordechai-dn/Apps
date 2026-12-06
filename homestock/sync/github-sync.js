@@ -86,15 +86,21 @@
   function encode(value){var bytes=new TextEncoder().encode(JSON.stringify(value));var s='';for(var i=0;i<bytes.length;i+=8192)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));return btoa(s);}
   function create(options){
     var db=options.db,store=options.store||storage(),request=options.fetch||fetch;
-    var owner=options.owner,repo=options.repo,uid=options.userId,key='state:'+uid;
+    var owner=options.owner,repo=options.repo,uid=options.userId;
+    var household=options.household;
+    if(household!==undefined && household!=='aviraz' && household!=='sigal')throw new Error('invalid-household');
+    var prefix=household?'households/'+household+'/':'';
+    var namespace=household?'consolidated-v1:'+owner+'/'+repo+':'+household+':'+uid:uid;
+    var key='state:'+namespace;
+    function contentPath(path){return '/contents/'+prefix+path;}
     if(!/^[\w-]+$/.test(owner)||!/^[\w.-]+$/.test(repo))throw new Error('invalid-repo');
-    var credentialKey='credential:'+repo+':'+uid;
+    var credentialKey='credential:'+repo+':'+namespace;
     var base='https://api.github.com/repos/'+owner+'/'+repo;
     var chain=Promise.resolve(),timer,poll,stopped=false,running=false,connected=false,device,meta;
     var status={phase:'local',lastSync:null},listeners=[];
     function emit(phase){status.phase=phase;listeners.forEach(function(fn){fn(Object.assign({},status));});}
     function queue(fn){var p=chain.then(function(){
-      if(root.navigator && root.navigator.locks)return root.navigator.locks.request('homestock-github:'+uid,fn);
+      if(root.navigator && root.navigator.locks)return root.navigator.locks.request('homestock-github:'+namespace,fn);
       return fn();
     });chain=p.catch(function(){});return p;}
     async function readMeta(){meta=await store.get(key)||{doc:empty(),observed:{items:[],shopping:[],monthly:{}}};}
@@ -112,7 +118,7 @@
       // Raw media supports large JSON files; a second metadata request gives
       // the exact blob SHA needed for compare-and-swap. If they differ, retry.
       var file;
-      try {file=await api('/contents/household.json',token);}catch(e){if(e.status===404)return {doc:empty(),sha:null};throw e;}
+      try {file=await api(contentPath('household.json'),token);}catch(e){if(e.status===404)return {doc:empty(),sha:null};throw e;}
       var doc;
       if(file.encoding==='base64'&&file.content){
         var bytes=Uint8Array.from(atob(file.content.replace(/\s/g,'')),function(c){return c.charCodeAt(0);});
@@ -124,18 +130,18 @@
       var content=encode(doc);
       if(content.length>12*1024*1024)throw new Error('size');
       var body={message:'Update HomeStock data',content:content};if(sha)body.sha=sha;
-      return api('/contents/'+(path||'household.json'),token,'PUT',body);
+      return api(contentPath(path||'household.json'),token,'PUT',body);
     }
     async function uploadImages(doc,token){
       var hashes={};rows(doc,'items').concat(rows(doc,'shopping'),rows(doc,'barcodes')).forEach(function(item){if(item.imageHash)hashes[item.imageHash]=true;});
       for(var hash of Object.keys(hashes)){
         if(!/^[a-f0-9]{64}$/.test(hash))continue;
-        if(await store.get('uploaded:'+owner+'/'+repo+':'+hash))continue;
+        if(await store.get('uploaded:'+owner+'/'+repo+':'+prefix+hash))continue;
         var image=await db.getImage(hash);
         if(!image)continue;
-        try {await api('/contents/images/'+hash+'.json',token);}
-        catch(e){if(e.status!==404)throw e;try{await putDoc(image,null,token,'images/'+hash+'.json');}catch(conflict){if(conflict.status!==409&&conflict.status!==422)throw conflict;await api('/contents/images/'+hash+'.json',token);}}
-        await store.set('uploaded:'+owner+'/'+repo+':'+hash,true);
+        try {await api(contentPath('images/'+hash+'.json'),token);}
+        catch(e){if(e.status!==404)throw e;try{await putDoc(image,null,token,'images/'+hash+'.json');}catch(conflict){if(conflict.status!==409&&conflict.status!==422)throw conflict;await api(contentPath('images/'+hash+'.json'),token);}}
+        await store.set('uploaded:'+owner+'/'+repo+':'+prefix+hash,true);
       }
     }
     async function downloadImages(doc,token){
@@ -143,7 +149,7 @@
       for(var hash of Object.keys(hashes)){
         if(!/^[a-f0-9]{64}$/.test(hash)||await db.getImage(hash))continue;
         var image;
-        try{image=await api('/contents/images/'+hash+'.json',token,'GET',null,true);}catch(e){if(e.status===404)continue;throw e;}
+        try{image=await api(contentPath('images/'+hash+'.json'),token,'GET',null,true);}catch(e){if(e.status===404)continue;throw e;}
         if(image.hash!==hash||!/^data:image\/(webp|jpeg|png);base64,/.test(image.full)||!/^data:image\/(webp|jpeg|png);base64,/.test(image.thumb))throw new Error('invalid-data');
         if(!await db.putImage(image))throw new Error('storage');
       }
@@ -183,7 +189,7 @@
             if(!equal(meta.doc,remote.doc))await putDoc(meta.doc,remote.sha,credential.token);
           }catch(e){if(e.status===409||e.status===422)continue;throw e;}
           status.lastSync=new Date().toISOString();status.retryAt=0;
-          await store.set('lastSync:'+repo+':'+uid,status.lastSync);
+          await store.set('lastSync:'+repo+':'+namespace,status.lastSync);
           emit('synced');
           if(result.changed&&options.onRemote)await options.onRemote();
           return;
@@ -197,9 +203,9 @@
     function schedule(){clearTimeout(timer);timer=setTimeout(function(){queue(sync);},1800);}
     function mutation(){queue(async function(){await readMeta();await captureNow();if(connected)emit('pending');}).then(schedule).catch(function(){emit('storage');});}
     async function start(){
-      if(uid!=='sigal'&&!await store.get(credentialKey)){var legacy=await store.get('credential');if(legacy)await store.set(credentialKey,legacy);}
+      if(!household&&uid!=='sigal'&&!await store.get(credentialKey)){var legacy=await store.get('credential');if(legacy)await store.set(credentialKey,legacy);}
       device=await store.get('device');if(!device){device=crypto.randomUUID();await store.set('device',device);}
-      await queue(async function(){await readMeta();await captureNow();connected=!!await store.get(credentialKey);status.lastSync=await store.get('lastSync:'+repo+':'+uid)||null;});
+      await queue(async function(){await readMeta();await captureNow();connected=!!await store.get(credentialKey);status.lastSync=await store.get('lastSync:'+repo+':'+namespace)||null;});
       db.onMutation(mutation);
       if(options.auto!==false){poll=setInterval(function(){if(!root.document||root.document.visibilityState!=='hidden')queue(sync);},20000);root.addEventListener('online',wake);root.addEventListener('focus',wake);if(root.document)root.document.addEventListener('visibilitychange',wake);wake();}
       return apiObject;
@@ -208,18 +214,17 @@
     var apiObject={
       registerPush:function(subscription){return queue(async function(){
         var credential=await store.get(credentialKey);if(!credential)throw new Error('not-connected');
-        // Push subscriptions belong to a service-worker registration.
-        var sharedSite=root.location&&root.location.pathname.startsWith('/Apps/homestock/');
-        var path='push/'+device+(sharedSite?'-apps-homestock':'')+'.json',existing;
-        try{existing=await api('/contents/'+path,credential.token);}catch(error){if(error.status!==404)throw error;}
+        var path='push/'+device+'.json',existing;
+        try{existing=await api(contentPath(path),credential.token);}catch(error){if(error.status!==404)throw error;}
         await putDoc({subscription:subscription,updatedAt:new Date().toISOString()},existing&&existing.sha,credential.token,path);
       });},
       start:start,sync:function(){return queue(sync);},
-      connect:function(token){return queue(async function(){
+      connect:function(token,confirmed){return queue(async function(){
+        if(household&&confirmed!==true)throw new Error('confirm-new-sync');
         token=String(token||'').trim();if(!/^github_pat_[A-Za-z0-9_]+$/.test(token))throw new Error('token-format');
         var repository=await api('',token);if(repository.private!==true)throw new Error('public');
         // A harmless metadata file verifies write permission before activation.
-        var path='/contents/devices/'+device+'.json',existing;
+        var path=contentPath('devices/'+device+'.json'),existing;
         try{existing=await api(path,token);}catch(e){if(e.status!==404)throw e;}
         await putDoc({version:1,connectedAt:new Date().toISOString()},existing&&existing.sha,token,'devices/'+device+'.json');
         await store.set(credentialKey,{token:token});connected=true;status.retryAt=0;emit('pending');

@@ -4013,11 +4013,15 @@
       missing:'לא ניתן לגשת למאגר הנתונים · בדקו הרשאות'};
     return labels[state.phase] || labels.local;
   }
+  function consolidatedHousehold(){
+    return (window.HOMESTOCK_CONFIG||{}).SYNC_GENERATION==='consolidated-v1'
+      ? (window.CurrentUser.id()==='sigal'?'sigal':'aviraz') : undefined;
+  }
   function startGitHubSync() {
     if(!window.GitHubSync)return Promise.resolve();
     var config=window.HOMESTOCK_CONFIG||{};
     githubSync=window.GitHubSync.create({db:window.PantryDB,userId:window.CurrentUser.id(),
-      owner:config.GITHUB_OWNER,repo:window.CurrentUser.id()==='sigal'?config.SIGAL_DATA_REPO:config.GITHUB_DATA_REPO,
+      household:consolidatedHousehold(),owner:config.GITHUB_OWNER,repo:window.CurrentUser.id()==='sigal'?config.SIGAL_DATA_REPO:config.GITHUB_DATA_REPO,
       getProfile:function(){return {displayName:window.CurrentUser.displayName(),avatar:window.CurrentUser.avatar()};},
       setProfile:function(value){window.Auth.updateProfile({displayName:value.displayName,avatar:value.avatar});},
       onRemote:function(){return load().then(function(){recomputeShortfall();if(!document.querySelector('.overlay,.profile-inline'))renderCurrentView();});}});
@@ -4047,7 +4051,7 @@
     var connect=h('button',{class:'btn save',type:'button',onclick:function(){
       if(busy||!githubSync)return;
       busy=true;connect.disabled=true;closeButton.disabled=true;error.textContent='';
-      githubSync.connect(token.value).then(function(){
+      githubSync.connect(token.value,!!(confirmFresh&&confirmFresh.checked)).then(function(){
         token.value='';form.remove();
         status.textContent=githubStatusText();
         showToast(githubSync.status().phase==='synced'?'המכשיר מחובר. הנתונים יתעדכנו אוטומטית.':'המכשיר חובר. העדכון יושלם כשהחיבור זמין.');
@@ -4058,10 +4062,16 @@
     // GitHub requires its account owner to issue this restricted credential.
     // Never use the development CLI token or put a token in a URL/QR.
     var url='https://github.com/settings/personal-access-tokens/new?name=HomeStock&description=HomeStock+device+sync&target_name='+encodeURIComponent(config.GITHUB_OWNER)+'&contents=write&expires_in=365';
+    var confirmFresh=consolidatedHousehold()?h('input',{type:'checkbox'}):null;
+    if(confirmFresh){
+      connect.disabled=true;
+      confirmFresh.addEventListener('change',function(){connect.disabled=!confirmFresh.checked;});
+    }
     var form=h('div',{class:'shared-connect-form'},
+      confirmFresh?h('label',{},confirmFresh,' חיבור למלאי החדש. הנתונים מהגרסה הישנה לא יועלו.'):null,
       h('ol',{class:'shared-steps'},
         h('li',{},h('a',{href:url,target:'_blank',rel:'noopener noreferrer',text:'יצירת מפתח חיבור ב־GitHub'})),
-        h('li',{text:'בחרו Only select repositories ואז את מאגר הנתונים של המשתמש הזה בלבד. ההרשאה הנדרשת היא Contents: Read and write.'}),
+        h('li',{text:'בחרו Only select repositories ואז את '+(consolidatedHousehold()?'HomeStock-priv':'מאגר הנתונים של המשתמש הזה')+'. ההרשאה הנדרשת היא Contents: Read and write.'}),
         h('li',{text:'צרו את המפתח והדביקו אותו כאן. אין לשלוח אותו בצ׳אט.'})),
       h('label',{class:'field-label'},'מפתח חיבור אישי',token),
       error,connect);
@@ -4093,15 +4103,26 @@
       var permission=await Notification.requestPermission();if(permission!=='granted'){showToast('לא ניתנה הרשאה להתראות.');return;}
       var reg=await navigator.serviceWorker.ready,key=window.CurrentUser.id()==='sigal'?window.HOMESTOCK_CONFIG.PUSH_PUBLIC_KEY_SIGAL:window.HOMESTOCK_CONFIG.PUSH_PUBLIC_KEY;
       var bytes=Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')),function(c){return c.charCodeAt(0);});
-      var subscription=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes});
-      await githubSync.registerPush(subscription.toJSON());showToast('התראות תפוגה הופעלו למכשיר הזה.');
+      var subscription=await reg.pushManager.getSubscription();
+      if(consolidatedHousehold()&&subscription){
+        var actual=new Uint8Array(subscription.options.applicationServerKey||[]);
+        if(actual.length!==bytes.length||!actual.every(function(byte,index){return byte===bytes[index];})){
+          showToast('כבר רשומות התראות למשק בית אחר בדפדפן הזה. השתמשו בפרופיל דפדפן נפרד או בטלו תחילה את ההתראות בפרופיל הקודם.');return;
+        }
+      }
+      if(!subscription)subscription=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes});
+      await githubSync.registerPush(subscription.toJSON());
+      if(consolidatedHousehold())localStorage.setItem('homestock.push.consolidated-v1',consolidatedHousehold());
+      showToast('התראות תפוגה הופעלו למכשיר הזה.');
     }catch(error){showToast('לא ניתן להפעיל התראות כרגע. בדקו הרשאות וחיבור.');}
   }
 
   async function disableExpiryNotifications(){
     try{var reg=await navigator.serviceWorker.ready,subscription=await reg.pushManager.getSubscription();
+      if(consolidatedHousehold()&&localStorage.getItem('homestock.push.consolidated-v1')!==consolidatedHousehold())return;
       if(subscription)await subscription.unsubscribe();
       if(githubSync&&githubSync.status().connected)await githubSync.registerPush(null);
+      if(consolidatedHousehold())localStorage.removeItem('homestock.push.consolidated-v1');
       showToast('התראות למכשיר הזה בוטלו.');
     }catch(error){showToast('לא ניתן לבטל את הרישום כרגע. אפשר לחסום התראות בהרשאות הדפדפן.');}
   }
@@ -4149,7 +4170,7 @@
       await updateNotificationToggle();
     }});
     async function updateNotificationToggle(){
-      try{var reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();notificationsOn=!!(reg&&reg.pushManager&&await reg.pushManager.getSubscription());}catch(error){notificationsOn=false;}
+      try{var reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();notificationsOn=!!(reg&&reg.pushManager&&await reg.pushManager.getSubscription())&&(!consolidatedHousehold()||localStorage.getItem('homestock.push.consolidated-v1')===consolidatedHousehold());}catch(error){notificationsOn=false;}
       notificationToggle.textContent=notificationsOn?'ביטול התראות':'הפעלת התראות';notificationToggle.setAttribute('aria-pressed',String(notificationsOn));notificationToggle.disabled=false;
     }
     updateNotificationToggle();
@@ -4172,7 +4193,9 @@
       if(LOCATIONS.some(function(place){return place.id===savedLocation;}))stockLocation=savedLocation;
     }catch(error){}
     try{inventoryPresentation=localStorage.getItem('homestock.inventoryView:'+uid)||(uid==='sigal'?'list':localStorage.getItem('homestock.inventoryView'))||'list';}catch(error){inventoryPresentation='list';}
-    window.PantryDB.setUser(uid); // scope all data access to this user id
+    var household=consolidatedHousehold();
+    // A new local namespace leaves old records intact and outside new sync.
+    window.PantryDB.setUser(household?'consolidated-v1-'+household:uid);
     window.I18N.setUser(uid); // load this user's language preference
     window.Auth.touchSession();
     return load()
@@ -4248,7 +4271,7 @@
     if (pendingLinkToken) cleanLinkUrl();
     window.Auth.init()
       .then(function () {
-        return window.CurrentUser.id()==='sigal'?Promise.resolve(false):window.PantryDB.migrateLegacyInto(window.CurrentUser.id());
+        return consolidatedHousehold()||window.CurrentUser.id()==='sigal'?Promise.resolve(false):window.PantryDB.migrateLegacyInto(window.CurrentUser.id());
       })
       .then(function () {
         var chosen=false;try{chosen=localStorage.getItem('homestock.profileChosen')==='1';}catch(error){}
