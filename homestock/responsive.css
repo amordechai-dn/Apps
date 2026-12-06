@@ -459,3 +459,32 @@ body :is(.sheet-close,.editor-delete,.stock-delete,.shopping-remove,.expense-rem
  .inventory-line .card-name{font-size:15px}
  .shopping-workspace .shopping-row{grid-template-columns:116px minmax(0,1fr) 66px;gap:6px}
 }
+
+/* Compact editing and settings, with space for wrapping Hebrew labels. */
+.product-editor .editor-header,.product-editor .product-editor-footer{padding-block:10px}
+.product-editor .product-editor-body{padding:14px clamp(12px,3vw,24px);gap:12px}
+.product-editor .product-editor-body>*+*{padding-block-start:10px;border-block-start-color:var(--border)}
+.product-editor .editor-section-title,.product-editor .editor-caption{margin-block-end:5px}
+.product-editor .editor-identity-fields .editor-photo{margin-block-start:8px}
+.product-editor .editor-photo .photo-row{grid-template-columns:60px minmax(0,1fr);gap:8px}
+.product-editor .editor-photo .photo-preview{width:60px;height:60px}
+.product-editor .editor-place .location-picker{gap:6px}
+.product-editor .editor-place .segment{background:transparent;border:0;padding:0;box-shadow:none}
+.product-editor .editor-place .segment .segment-item{flex-direction:row;min-height:44px;min-width:0;gap:4px;padding:5px 3px;white-space:normal;overflow-wrap:anywhere}
+.product-editor .editor-place .segment-item img,.product-editor .editor-place .segment-item .ui-icon{flex-shrink:0}
+.product-editor .purchase-choice{background:transparent;outline:0;padding-inline:0}
+.product-editor .editor-actions>.btn,.settings-simple .settings-section>.btn,.settings-simple .settings-switch-user{white-space:normal;overflow-wrap:anywhere}
+.settings-simple>.page-title{padding-block-end:10px;border-block-end:1px solid var(--border)}
+.settings-simple .settings-section{padding-block:8px;gap:4px 12px;border-block-end:1px solid var(--border)}
+.settings-simple .settings-section>h2{min-width:0;overflow-wrap:anywhere}
+.settings-simple .settings-section>.btn,.settings-simple .settings-switch-user{min-height:44px;padding:6px 10px}
+.settings-simple .settings-section>.btn.ghost,.settings-simple .settings-switch-user{background:transparent;border-color:transparent;color:var(--primary-dark)}
+.settings-simple .settings-profile-line{grid-template-columns:36px minmax(0,1fr) minmax(0,max-content);gap:8px}
+.settings-simple .settings-profile-line .avatar{width:36px;height:36px;min-width:36px}
+.settings-simple .settings-inventory-section>.settings-delete-link{margin:0;padding:6px 10px}
+.settings-simple .settings-version{margin:8px 0 0;padding:0;font-size:14px;text-align:start;color:var(--muted)}
+@media(max-width:600px){
+ .product-editor .editor-stock .editor-section-title{min-height:0}
+ .product-editor .editor-photo .photo-actions .btn{padding-inline:7px}
+ .settings-simple .settings-profile-line{grid-template-columns:36px minmax(0,1fr) minmax(0,105px)}
+}
