@@ -2,7 +2,7 @@
    Uses CSS logical properties so layouts flip correctly under dir="rtl". */
 
 :root {
-  --bg: #f2f6f4;
+  --bg: #ffffff;
   --card: #ffffff;
   --primary: #34a853;
   --primary-dark: #2b8c46;

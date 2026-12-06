@@ -1,7 +1,7 @@
 /* HomeStock 4: rooms as the navigation, shelves as the working surface.
    Workspace styles are separate from editor/scanner component styles. */
 :root {
-  --bg:#f2f6f4; --card:#fff; --text:#193b34; --muted:#61776f;
+  --bg:#ffffff; --card:#fff; --text:#193b34; --muted:#61776f;
   --primary:#176753; --primary-dark:#10513f; --primary-soft:#e2f0e9;
   --secondary:#176753; --border:#dbe6df; --danger:#b33e35;
   --danger-soft:#fff0ed; --shadow-fab:0 6px 22px #193b3424;
