@@ -34,3 +34,7 @@ Keep existing IndexedDB/localStorage names and user data intact unless an explic
 Use isolated dummy data for tests; never add, remove or rewrite real user records for verification. Preserve unrelated/unpublished local work. Check the app under the actual `/Apps/<slug>/` path, both phone and desktop, offline/update flows where supported, and the deployed `.app-release.json` version. Do not claim offline support where none exists.
 
 Do not migrate an app, change its live hosting or redirect its old URL just because infrastructure exists. The user must authorize that app's publication/cutover. Keep old sites, repos and backups until verified and explicitly approved for retirement.
+
+## Legacy URLs
+
+The old four website URLs are being retired to redirect-only `apps-redirect` branches under the user's explicit authorization. See `LEGACY-REDIRECTS.md`. Do not republish business application code to those addresses or point their Pages configuration back at main. This does not authorize deleting their development source or changing any private data repositories.

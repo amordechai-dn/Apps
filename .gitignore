@@ -2,3 +2,9 @@
 .publish-*/
 node_modules/
 .DS_Store
+
+.legacy-pages/
+
+.legacy-pages-state.json
+
+__pycache__/

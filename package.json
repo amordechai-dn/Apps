@@ -3,8 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "node --check tools/assets.mjs && node --check tools/publish-app.mjs && node --check tools/build-site.mjs",
+    "check": "node --check tools/assets.mjs && node --check tools/publish-app.mjs && node --check tools/build-site.mjs && node --check tools/legacy-redirects.mjs",
     "test": "node --test tests/*.test.mjs",
-    "build": "node tools/build-site.mjs"
+    "build": "node tools/build-site.mjs",
+    "build:legacy": "node tools/legacy-redirects.mjs"
   }
 }
