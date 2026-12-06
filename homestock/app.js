@@ -4017,7 +4017,7 @@
     if(!window.GitHubSync)return Promise.resolve();
     var config=window.HOMESTOCK_CONFIG||{};
     githubSync=window.GitHubSync.create({db:window.PantryDB,userId:window.CurrentUser.id(),
-      household:consolidatedHousehold(),owner:config.GITHUB_OWNER,repo:window.CurrentUser.id()==='sigal'?config.SIGAL_DATA_REPO:config.GITHUB_DATA_REPO,
+      household:consolidatedHousehold(),backgroundPhotos:true,owner:config.GITHUB_OWNER,repo:window.CurrentUser.id()==='sigal'?config.SIGAL_DATA_REPO:config.GITHUB_DATA_REPO,
       getProfile:function(){return {displayName:window.CurrentUser.displayName(),avatar:window.CurrentUser.avatar()};},
       setProfile:function(value){window.Auth.updateProfile({displayName:value.displayName,avatar:value.avatar});},
       onRemote:function(){return load().then(function(){recomputeShortfall();if(!document.querySelector('.overlay,.profile-inline'))renderCurrentView();});}});
@@ -4047,10 +4047,10 @@
     var connect=h('button',{class:'btn save',type:'button',onclick:function(){
       if(busy||!githubSync)return;
       busy=true;connect.disabled=true;closeButton.disabled=true;error.textContent='';
-      githubSync.connect(token.value,!!(confirmFresh&&confirmFresh.checked)).then(function(){
+      githubSync.connect(token.value,!!(confirmFresh&&confirmFresh.checked),true).then(function(){
         token.value='';form.remove();
         status.textContent=githubStatusText();
-        showToast(githubSync.status().phase==='synced'?'המכשיר מחובר. הנתונים יתעדכנו אוטומטית.':'המכשיר חובר. העדכון יושלם כשהחיבור זמין.');
+        showToast(githubSync.status().phase==='synced'?'המכשיר מחובר. הנתונים יתעדכנו אוטומטית.':'החיבור נשמר במכשיר. הסנכרון מתבצע ברקע.');
       }).catch(function(e){
         error.textContent=e.message==='token-format'?'הדביקו מפתח אישי מוגבל שמתחיל ב־github_pat_.':e.message==='public'?'מאגר הנתונים חייב להיות פרטי כדי להמשיך.':'החיבור לא הושלם. בדקו שהמפתח בתוקף ושיש לו גישה למאגר הנתונים עם הרשאת Contents לקריאה וכתיבה.';
       }).then(function(){busy=false;connect.disabled=false;closeButton.disabled=false;});
@@ -4077,7 +4077,7 @@
     }},'ניתוק המכשיר הזה'):null;
     overlay.appendChild(h('section',{class:'dialog shared-dialog',role:'dialog','aria-modal':'true','aria-label':'ניהול סנכרון'},
       h('div',{class:'sheet-header'},h('h2',{class:'dialog-title',text:'סנכרון'}),closeButton),
-      status,info,state.connected && state.phase==='synced' ? null : form,disconnect));
+      status,info,state.connected && ['auth','access','missing'].indexOf(state.phase)<0 ? null : form,disconnect));
     if(githubSync)unsub=githubSync.subscribe(updateConnectionInfo);
     overlay.addEventListener('click',function(e){if(e.target===overlay)close();});
     overlay.addEventListener('keydown',function(e){

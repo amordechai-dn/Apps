@@ -97,6 +97,7 @@
     var credentialKey='credential:'+repo+':'+namespace;
     var base='https://api.github.com/repos/'+owner+'/'+repo;
     var chain=Promise.resolve(),timer,poll,stopped=false,running=false,connected=false,device,meta;
+    var downloadingPhotos=false;
     var status={phase:'local',lastSync:null},listeners=[];
     function emit(phase){status.phase=phase;listeners.forEach(function(fn){fn(Object.assign({},status));});}
     function queue(fn){var p=chain.then(function(){
@@ -146,13 +147,32 @@
     }
     async function downloadImages(doc,token){
       var hashes={};rows(doc,'items').concat(rows(doc,'shopping'),rows(doc,'barcodes')).forEach(function(item){if(item.imageHash)hashes[item.imageHash]=true;});
-      for(var hash of Object.keys(hashes)){
-        if(!/^[a-f0-9]{64}$/.test(hash)||await db.getImage(hash))continue;
-        var image;
-        try{image=await api(contentPath('images/'+hash+'.json'),token,'GET',null,true);}catch(e){if(e.status===404)continue;throw e;}
-        if(image.hash!==hash||!/^data:image\/(webp|jpeg|png);base64,/.test(image.full)||!/^data:image\/(webp|jpeg|png);base64,/.test(image.thumb))throw new Error('invalid-data');
-        if(!await db.putImage(image))throw new Error('storage');
+      var pending=Object.keys(hashes);
+      var changed=false;
+      async function download(){
+        for(var hash=pending.shift();hash&&!stopped;hash=pending.shift()){
+          if(!/^[a-f0-9]{64}$/.test(hash)||await db.getImage(hash))continue;
+          var image;
+          try{image=await api(contentPath('images/'+hash+'.json'),token,'GET',null,true);}
+          catch(e){if(e.status===404||options.backgroundPhotos)continue;throw e;}
+          if(image.hash!==hash||!/^data:image\/(webp|jpeg|png);base64,/.test(image.full)||!/^data:image\/(webp|jpeg|png);base64,/.test(image.thumb)){
+            if(options.backgroundPhotos)continue;
+            throw new Error('invalid-data');
+          }
+          if(stopped)return;
+          if(!await db.putImage(image))throw new Error('storage');
+          changed=true;
+        }
       }
+      await Promise.all(Array.from({length:options.backgroundPhotos?4:1},download));
+      return changed;
+    }
+    function downloadPhotosInBackground(doc,token){
+      if(downloadingPhotos||stopped)return;
+      downloadingPhotos=true;
+      downloadImages(doc,token).then(function(changed){
+        if(changed&&!stopped&&options.onRemote)return options.onRemote();
+      }).catch(function(){}).finally(function(){downloadingPhotos=false;});
     }
     async function sync(){
       if(stopped||running)return;
@@ -174,7 +194,7 @@
           await captureNow();
           meta.doc=merge(meta.doc,remote.doc);
           await store.set(key,meta);
-          await downloadImages(meta.doc,credential.token);
+          if(!options.backgroundPhotos)await downloadImages(meta.doc,credential.token);
           var desired=materialize(meta.doc,meta.observed.monthly);
           var result=await db.applySyncSnapshot(meta.observed,desired);
           var remoteProfile=rows(meta.doc,'profile')[0];
@@ -192,6 +212,7 @@
           await store.set('lastSync:'+repo+':'+namespace,status.lastSync);
           emit('synced');
           if(result.changed&&options.onRemote)await options.onRemote();
+          if(options.backgroundPhotos)downloadPhotosInBackground(meta.doc,credential.token);
           return;
         }
         throw new Error('conflict');
@@ -219,7 +240,7 @@
         await putDoc({subscription:subscription,updatedAt:new Date().toISOString()},existing&&existing.sha,credential.token,path);
       });},
       start:start,sync:function(){return queue(sync);},
-      connect:function(token,confirmed){return queue(async function(){
+      connect:function(token,confirmed,background){return queue(async function(){
         if(household&&confirmed!==true)throw new Error('confirm-new-sync');
         token=String(token||'').trim();if(!/^github_pat_[A-Za-z0-9_]+$/.test(token))throw new Error('token-format');
         var repository=await api('',token);if(repository.private!==true)throw new Error('public');
@@ -228,7 +249,7 @@
         try{existing=await api(path,token);}catch(e){if(e.status!==404)throw e;}
         await putDoc({version:1,connectedAt:new Date().toISOString()},existing&&existing.sha,token,'devices/'+device+'.json');
         await store.set(credentialKey,{token:token});connected=true;status.retryAt=0;emit('pending');
-      }).then(function(){return queue(sync);});},
+      }).then(function(){var update=queue(sync);if(background)update.catch(function(){});else return update;});},
       disconnect:function(){return queue(async function(){await store.set(credentialKey,undefined);connected=false;emit('local');});},
       status:function(){return Object.assign({connected:connected},status);},
       subscribe:function(fn){listeners.push(fn);return function(){listeners=listeners.filter(function(x){return x!==fn;});};},
