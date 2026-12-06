@@ -156,7 +156,7 @@
     var now=today||new Date().getFullYear()+'-'+String(new Date().getMonth()+1).padStart(2,'0')+'-'+String(new Date().getDate()).padStart(2,'0');
     var days=Math.round((utc(item.expiryDate)-utc(now))/86400000);
     if(!Number.isFinite(days))return null;
-    return {days:days,label:days<0?'פג התוקף':days===0?'התוקף מסתיים היום':days===1?'התוקף מסתיים מחר':'תוקף בעוד '+days+' ימים',urgent:days<=7};
+    return {days:days,label:days<0?'פג התוקף':days===0?'התוקף מסתיים היום':days===1?'התוקף מסתיים מחר':'תוקף בעוד '+days+' ימים',urgent:days<=7,severity:days<0?'expired':days===0?'today':days<=2?'soon':null};
   }
   function expiryPreset(value,base){
     var date=base?new Date(base+'T12:00:00'):new Date();

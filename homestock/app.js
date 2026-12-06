@@ -1782,6 +1782,12 @@
     });
   }
 
+  function expiryStatus(item){
+    var expiry=Home.expiry(item);
+    if(!expiry)return null;
+    return h('small',{class:expiry.severity?'expiry-status expiry-'+expiry.severity:'',text:item.expiryDate.split('-').reverse().join('.')+' · '+expiry.label});
+  }
+
   function renderMain() {
     if(!hasDOM())return;if(!root)root=document.getElementById('root');
     pageAddress('inventory');currentView='inventory';shoppingListEl=null;shoppingListMode=null;
@@ -1797,13 +1803,13 @@
       rows.forEach(function(item){
         list.appendChild(h('div',{class:'home-action-row'},
           h('button',{type:'button',class:'home-item-link',onclick:function(){openForm(item);}},
-            itemThumb(item),h('span',{},h('strong',{text:itemName(item)}),h('small',{text:describe(item)}))),
+            itemThumb(item),h('span',{},h('strong',{text:itemName(item)}),describe(item))),
           title==='חוסרים'?stockShoppingButton(item):null));
       });
       page.appendChild(list);
     }
-    section('תוקף קרוב',expiring,function(item){return item.expiryDate.split('-').reverse().join('.')+' · '+Home.expiry(item).label;},'אין מוצרים עם תוקף קרוב');
-    section('חוסרים',items.filter(Home.attention),function(item){return item.quantity<=0?'אזל מהמלאי':'נותרו '+formatQty(item.quantity)+' מתוך '+formatQty(item.desiredAmount);},'אין חוסרים');
+    section('תוקף קרוב',expiring,expiryStatus,'אין מוצרים עם תוקף קרוב');
+    section('חוסרים',items.filter(Home.attention),function(item){return h('small',{text:item.quantity<=0?'אזל מהמלאי':'נותרו '+formatQty(item.quantity)+' מתוך '+formatQty(item.desiredAmount)});},'אין חוסרים');
     mountWorkspace(page);
   }
 
@@ -1818,11 +1824,10 @@
       h('button',{type:'button',class:'step-btn',disabled:item.quantity<=0?'disabled':null,'aria-label':'הפחתת '+itemName(item),'data-focus-key':'minus-'+item.id,onclick:function(){changeQty(item,-1);}},'−'),
       h('div',{class:'step-value'},h('span',{class:'qty',text:formatQty(item.quantity)}),h('span',{class:'qty-unit',text:unit})),
       h('button',{type:'button',class:'step-btn primary','aria-label':'הוספת '+itemName(item),'data-focus-key':'plus-'+item.id,onclick:function(){changeQty(item,1);}},'+'));
-    var expiry=Home.expiry(item);
     return h('article',{class:'inventory-line stock-'+stock},
       h('button',{type:'button',class:'item-open','aria-label':'עריכת '+itemName(item),'data-focus-key':'edit-'+item.id,onclick:function(){openForm(item);}},
         itemThumb(item),h('span',{class:'card-info'},h('strong',{class:'card-name',dir:'auto',text:itemName(item)}),
-          expiry?h('small',{class:expiry.urgent?'expiry-urgent':'',text:item.expiryDate.split('-').reverse().join('.')}):null)),
+          expiryStatus(item))),
       stepper,item.quantity<=0?stockShoppingButton(item):null);
   }
 
