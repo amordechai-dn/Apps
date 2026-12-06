@@ -488,3 +488,25 @@ body :is(.sheet-close,.editor-delete,.stock-delete,.shopping-remove,.expense-rem
  .product-editor .editor-photo .photo-actions .btn{padding-inline:7px}
  .settings-simple .settings-profile-line{grid-template-columns:36px minmax(0,1fr) minmax(0,105px)}
 }
+
+/* Expenses use a compact ledger with room for long names and amounts. */
+.monthly-page .sheet-header{padding-block-end:10px;margin-block-end:12px;border-block-end:1px solid var(--border)}
+.monthly-page > .monthly-content{margin-block-start:10px;gap:14px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.monthly-content > .expense-summary{padding:8px 0;background:transparent;border:0;border-radius:0;color:var(--text);box-shadow:none;min-width:0}
+.monthly-content .expense-heading,.monthly-content .expense-summary p{color:var(--muted);margin:0}
+.monthly-content .expense-total{font-size:clamp(25px,4vw,34px);line-height:1.35;color:var(--primary-dark)}
+.monthly-content > .expense-rooms{margin:0;padding:8px 0;border:0;min-width:0}
+.monthly-content .expense-rooms h3,.monthly-content .expense-list-title{margin:0 0 6px;padding:0 0 6px;border:0}
+.monthly-content .expense-room{grid-template-columns:minmax(0,1fr) minmax(0,.65fr) minmax(0,1fr);gap:8px;margin-block:6px}
+.monthly-content .expense-room > span{min-width:0;overflow-wrap:anywhere}
+.monthly-content .expense-room .ui-icon{flex-shrink:0}
+.monthly-content .expense-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,max-content) 44px;gap:8px;align-items:center;padding-block:5px}
+.monthly-content .expense-row > div,.monthly-content .expense-row-amount,.monthly-content .expense-row .expense-remove{grid-column:auto;grid-row:auto}
+.monthly-content .expense-row .expense-remove{background:transparent;color:#a23333;font-size:20px}
+.monthly-content .expense-row span{margin-block-start:2px}
+.monthly-content :is(.expense-total,.expense-row-amount,.expense-room strong){white-space:normal;overflow-wrap:anywhere;min-width:0}
+.monthly-content .expense-row-amount{text-align:end;max-width:14ch}
+@media(max-width:600px){
+ .monthly-content .expense-row{grid-template-columns:minmax(0,1fr) minmax(0,auto) 44px;gap:6px}
+ .monthly-content .expense-row-amount{max-width:10ch}
+}
