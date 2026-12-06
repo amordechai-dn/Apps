@@ -6,7 +6,7 @@ Shared public hosting for Osh, MMP, HomeStock and Italy-Trip.
 - [Agent ownership and safety rules](AGENTS.md)
 - [Public site](https://amordechai-dn.github.io/Apps/)
 
-Each app agent owns its folder: `osh/`, `mmp/`, `homestock/`, or `italy-trip/`. One shared GitHub Pages workflow deploys their combined assets. Initially no apps are migrated; existing app sites are unchanged.
+Each app agent owns its folder: `osh/`, `mmp/`, `homestock/`, or `italy-trip/`. All four apps are live under these paths. One shared GitHub Pages workflow deploys their combined assets. The old sites currently serve redirects; see [legacy redirects and retirement](LEGACY-REDIRECTS.md).
 
 Private source and user data stay in the appropriate private repository when needed. Public-only apps do not require an additional private repository. Never put user sync data or credentials in this public repo.
 

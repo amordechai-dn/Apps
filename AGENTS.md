@@ -37,4 +37,4 @@ Do not migrate an app, change its live hosting or redirect its old URL just beca
 
 ## Legacy URLs
 
-The old four website URLs are being retired to redirect-only `apps-redirect` branches under the user's explicit authorization. See `LEGACY-REDIRECTS.md`. Do not republish business application code to those addresses or point their Pages configuration back at main. This does not authorize deleting their development source or changing any private data repositories.
+The four old website URLs currently use redirect-only `apps-redirect` branches. The user plans to retire these URLs and remove the legacy repositories after the migration prerequisites are satisfied; see `LEGACY-REDIRECTS.md`. Until then, keep the redirects operational and do not republish business application code to those addresses or point their Pages configuration back at main. Preserve app source, backups, and private data; moving user data requires separate explicit authorization.

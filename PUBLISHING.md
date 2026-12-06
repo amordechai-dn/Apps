@@ -5,7 +5,7 @@ Shared site: `https://amordechai-dn.github.io/Apps/`
 
 Reserved paths: `osh/`, `mmp/`, `homestock/`, `italy-trip/`. MMP uses **mmp**, not mpp.
 
-The shared repository is initially an empty portal. Its existence does not authorize any app migration. Existing app sites stay unchanged until their individual cutovers are authorized.
+All four apps are published under the shared site. Each app agent owns its release and publishes only its assigned folder. Legacy URLs currently redirect to the shared site; their planned retirement and prerequisites are documented in `LEGACY-REDIRECTS.md`.
 
 ## 1. Prepare assets in the app's development checkout
 
