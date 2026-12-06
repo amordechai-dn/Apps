@@ -13,7 +13,7 @@ Each app agent owns its folder and its app-specific source/deployment work. No a
 
 ## Source and data
 
-A private repository is optional, not mandatory for every app. Keep private source and user data in the app's private repository when needed. Italy-Trip may keep its safe-to-publish source and research content public; do not create a private Italy-Trip repository just to satisfy a template. Public development tests/docs may live in that app's `.dev/` folder; that folder is public on GitHub but excluded from Pages.
+Use the shared public `Apps` repository for public browser assets, and the app's existing private repository for its private source and data. Do not create an additional repository or move private content into this public repository without the user's explicit authorization. Existing private data repositories must be preserved; this rule does not authorize combining or deleting them. If an app has no suitable existing private destination, ask the user to choose one rather than creating a repository. Public development files may live in that app's `.dev/` folder only after review for public release; that folder is public on GitHub but excluded from Pages.
 
 Hosting migration does NOT authorize moving, re-encrypting, deleting or consolidating live user data. In particular, preserve HomeStock's two household repositories, photographs, sync revisions/tombstones and notification workflows until a separate data migration is designed and authorized. Base64 is not encryption. Do not describe currently unencrypted data as application-encrypted.
 
