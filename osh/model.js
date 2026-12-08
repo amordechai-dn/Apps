@@ -1,5 +1,5 @@
-import {categoryGroup,normalizeName} from './defaults.js?v=1.10.5';
-export const VERSION='1.10.5';
+import {categoryGroup,normalizeName} from './defaults.js?v=1.10.6';
+export const VERSION='1.10.6';
 export const uid=()=>crypto.randomUUID();
 export const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 export const monthNow=()=>today().slice(0,7);
@@ -168,8 +168,22 @@ export function totals(db,month){let income=0,expenses=0,savings=0,pending=0,est
 export function spent(db,month,category){return transactions(db,month).filter(t=>t.type==='expenses'&&t.category===category).reduce((s,t)=>s+(ils(t)||0)*(t.refundOf?-1:1),0)}
 export function confirmationDate(p){return p.type==='expenses'?dateFor(p.month,Number(today().slice(-2))):dateFor(p.month,p.day)}
 export function confirm(db,id,changes={}){const p=db.entities[id];if(!p||p.deleted||p.status!=='pending')throw Error('הפריט כבר אושר או דולג');const values={kind:'transaction',type:p.type,name:p.name,category:p.category,place:p.place,amount:p.amount,currency:'ILS',date:confirmationDate(p),...changes,id:'transaction:'+p.id,planned:p.id};assertPlanMonth(p,values);const t=put(db,values);put(db,{...p,status:'paid',transaction:t.id});return t}
-export function deleteTransaction(db,id){const t=db.entities[id];if(list(db,'transaction').some(x=>x.refundOf===id))throw Error('יש למחוק תחילה את ההחזרים המקושרים');remove(db,id);if(t?.planned&&db.entities[t.planned])put(db,{...db.entities[t.planned],status:'pending',transaction:null})}
-export function refund(db,id,amount,date){const original=db.entities[id];if(!original||original.type!=='expenses'||original.refundOf)throw Error('אפשר להחזיר הוצאה בלבד');const returned=list(db,'transaction').filter(t=>t.refundOf===id).reduce((s,t)=>s+t.amount,0);if(!(amount>0)||returned+amount>original.amount)throw Error('ההחזר גדול מיתרת ההוצאה');return put(db,{kind:'transaction',type:'expenses',name:`החזר · ${original.name}`,category:original.category,place:original.place,amount,currency:original.currency,date,refundOf:id})}
+export function deleteTransaction(db,id){
+ const t=db.entities[id];
+ if(list(db,'transaction').some(x=>x.refundOf===id))throw Error('יש למחוק תחילה את ההחזרים המקושרים');
+ remove(db,id);
+ const plan=t?.planned&&db.entities[t.planned];
+ // A purchase can count against a plan without being its confirmation.
+ if(plan&&!plan.deleted&&plan.transaction===id){
+  put(db,{...plan,status:plan.status==='paid'?'pending':plan.status,transaction:null});
+ }
+}
+export function refundableAmount(db,original){
+ if(!original||original.deleted||original.type!=='expenses'||original.refundOf)return 0;
+ const returned=list(db,'transaction').filter(t=>t.refundOf===original.id).reduce((sum,t)=>sum+t.amount,0);
+ return Math.max(0,original.amount-returned);
+}
+export function refund(db,id,amount,date){const original=db.entities[id];if(!(amount>0)||amount>refundableAmount(db,original))throw Error('ההחזר גדול מיתרת ההוצאה');return put(db,{kind:'transaction',type:'expenses',name:`החזר · ${original.name}`,category:original.category,place:original.place,amount,currency:original.currency,date,refundOf:id})}
 export function validate(db){if(!db||db.schema!==1||typeof db.id!=='string'||!db.entities||typeof db.entities!=='object'||Array.isArray(db.entities)||Object.keys(db.entities).length>100000)throw Error('קובץ נתונים לא תקין');for(const [id,e] of Object.entries(db.entities)){if(e.id!==id||typeof e.kind!=='string'||(e.amount!==undefined&&(!Number.isSafeInteger(e.amount)||e.amount<0)))throw Error('רשומה לא תקינה בקובץ');}return db}
 export function merge(base,local,remote){validate(remote);if(local.id!==remote.id)throw Error('זהו גיבוי של כספת אחרת. יש לשחזר אותו במקום לסנכרן');const merged=copy(local),conflicts=[];for(const id of new Set([...Object.keys(local.entities),...Object.keys(remote.entities)])){const l=local.entities[id],r=remote.entities[id],b=base?.entities?.[id];if(!l){merged.entities[id]=r;continue}if(!r)continue;if(l.rev===r.rev)continue;if(l.rev===b?.rev){merged.entities[id]=r;continue}if(r.rev===b?.rev)continue;conflicts.push({id,local:l,remote:r});}merged.rates={...remote.rates,...local.rates};return {merged,conflicts}}
 export function csv(db){const quote=s=>'"'+String(s??'').replaceAll('"','""')+'"';return '\ufeff'+[['תאריך','סוג','שם / מקום','קטגוריה','סכום מקורי','מטבע','סכום בשקלים','שער','תאריך שער','הערכה','החזר'],...list(db,'transaction').sort((a,b)=>a.date.localeCompare(b.date)).map(t=>[t.date,{income:'הכנסה',expenses:'הוצאה',savings:'חיסכון'}[t.type],t.name,db.entities[t.category]?.name||'',t.amount/100,t.currency,ils(t)===null?'':ils(t)/100,t.rate||'',t.rateDate||'',t.estimated?'כן':'לא',t.refundOf?'כן':'לא'])].map(r=>r.map(x=>quote(/^[=+\-@\t\r]/.test(String(x))?'\''+x:x)).join(',')).join('\r\n')}
