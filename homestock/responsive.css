@@ -405,6 +405,7 @@ body :is(.sheet-close,.editor-delete,.stock-delete,.shopping-remove,.expense-rem
 .inventory-line>.item-open,.home-item-link{display:flex;align-items:center;gap:10px;flex:1;min-width:0;background:transparent;border:0;color:var(--text);text-align:start;padding:0;font:inherit;cursor:pointer}
 .inventory-line .card-info,.home-item-link>span:last-child{min-width:0;display:grid;gap:3px}
 .inventory-line .card-name{white-space:normal;overflow-wrap:anywhere}
+.stock-barcode-suffix{display:inline-block;margin-inline-start:6px;padding-inline:5px;border-radius:4px;background:var(--primary-soft);color:var(--primary-dark);font-size:.82em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .inventory-line small,.home-item-link small,.stock-shopping-status{font-size:13px;color:var(--muted)}
 .inventory-line small.expiry-status,.home-item-link small.expiry-status{
   display:inline-block;max-inline-size:100%;justify-self:start;padding:1px 6px;border-radius:5px;font-weight:600;
