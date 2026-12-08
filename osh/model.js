@@ -1,5 +1,5 @@
-import {categoryGroup,normalizeName} from './defaults.js?v=1.10.3';
-export const VERSION='1.10.3';
+import {categoryGroup,normalizeName} from './defaults.js?v=1.10.4';
+export const VERSION='1.10.4';
 export const uid=()=>crypto.randomUUID();
 export const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 export const monthNow=()=>today().slice(0,7);
@@ -120,8 +120,9 @@ export function spendingGroups(db,month){
 }
 // Explicit links take priority; an unlinked purchase matches only one place plan.
 export function purchasePlan(db,t){
+ if(t.planned===null)return null;
  if(t.type!=='expenses')return null;
- if(t.refundOf){const original=db.entities[t.refundOf];if(!original)return null;t={...original,date:t.date,planned:original.date?.slice(0,7)===t.date?.slice(0,7)?original.planned:undefined,refundOf:null};}
+ if(t.refundOf){const original=db.entities[t.refundOf];if(!original||original.planned===null)return null;t={...original,date:t.date,planned:original.date?.slice(0,7)===t.date?.slice(0,7)?original.planned:undefined,refundOf:null};}
  const plans=list(db,'planned').filter(p=>p.type==='expenses'&&p.month===t.date?.slice(0,7));
  const linked=plans.find(p=>p.id===t.planned);if(linked)return linked;
  const name=normalizeName(t.place||t.name||'');
@@ -146,7 +147,7 @@ export function saveTransaction(db,values){
  if(t.type!=='expenses'&&t.planned)assertPlanMonth(db.entities[t.planned],t);
  // Recurring destination plans must exist before resolving an edited purchase.
  ensureMonth(db,t.date.slice(0,7));
- if(t.type==='expenses'&&!t.refundOf){
+ if(t.type==='expenses'&&!t.refundOf&&t.planned!==null){
   const linked=purchasePlan(db,t);delete t.planned;
   if(linked)t.planned=linked.id;
  }
