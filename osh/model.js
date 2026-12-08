@@ -1,5 +1,5 @@
-import {categoryGroup,normalizeName} from './defaults.js?v=1.10.6';
-export const VERSION='1.10.6';
+import {categoryGroup,normalizeName} from './defaults.js?v=1.10.7';
+export const VERSION='1.10.7';
 export const uid=()=>crypto.randomUUID();
 export const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 export const monthNow=()=>today().slice(0,7);
@@ -22,7 +22,7 @@ function materialize(db,t,month){
  const effective=templateAt(t,month);if(!effective)return;
  const existing=Object.values(db.entities).find(p=>p.kind==='planned'&&p.month===month&&p.template===t.id);
  if(existing&&!existing.recurrenceStopped)return existing;
- return put(db,{id:existing?.id||'planned:'+month+':'+t.id,kind:'planned',month,...fieldsOf(effective),template:t.id,status:'pending',deleted:false,recurrenceStopped:false});
+ return put(db,{id:existing?.id||'planned:'+month+':'+t.id,kind:'planned',month,...fieldsOf(effective),template:t.id,status:existing?.status||'pending',deleted:false,recurrenceStopped:false});
 }
 function expenseRuleEntryAt(db,month){
  const rule=db.entities['expense-budget:monthly'];
@@ -68,7 +68,7 @@ function changeSchedule(db,t,from,values,active=true){
  const before=copy(t),changes=(t.changes||[]).filter(c=>c.from<from);
  changes.push({from,...fieldsOf(values),active});
  const saved=put(db,{...t,start:t.start&&t.start<from?t.start:from,changes});
- for(const p of list(db,'planned').filter(p=>p.template===t.id&&p.month>=from&&p.status==='pending')){
+ for(const p of list(db,'planned').filter(p=>p.template===t.id&&p.month>=from&&['pending','skipped'].includes(p.status))){
   const prior=templateAt(before,p.month),after=templateAt(saved,p.month);
   const currentFields=fieldsOf(p),priorFields=prior?fieldsOf(prior):null;
   const overridden=p.monthlyOverride||!prior||planFields.some(k=>currentFields[k]!==priorFields[k]);

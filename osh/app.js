@@ -1,9 +1,9 @@
-import * as M from './model.js?v=1.10.6';
-import * as V from './vault.js?v=1.10.6';
-import * as S from './sync.js?v=1.10.6';
-import {rememberSession,restoreSession,forgetSession} from './session.js?v=1.10.6';
-import {seedDefaults,hasUserContent,findPlace,normalizeName,categoryGroup,expenseGroupLabels} from './defaults.js?v=1.10.6';
-import {startUpdates} from './updates.js?v=1.10.6';
+import * as M from './model.js?v=1.10.7';
+import * as V from './vault.js?v=1.10.7';
+import * as S from './sync.js?v=1.10.7';
+import {rememberSession,restoreSession,forgetSession} from './session.js?v=1.10.7';
+import {seedDefaults,hasUserContent,findPlace,normalizeName,categoryGroup,expenseGroupLabels} from './defaults.js?v=1.10.7';
+import {startUpdates} from './updates.js?v=1.10.7';
 const root=document.querySelector('#root'),modal=document.querySelector('#modal');
 let db=null,key=null,raw=null,sessionPin=null,month=M.monthNow(),view='overview',saving=Promise.resolve(),syncing=false,syncHealth='idle',syncMessage='',autoTimer=null,lastFocus=null,uiEpoch=0;
 // Scroll belongs to the page and month that are currently rendered, not the
