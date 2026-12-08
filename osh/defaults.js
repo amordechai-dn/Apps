@@ -28,7 +28,8 @@ const groups=[
   ['other','שונות',['אחר'],[]]
 ];
 export const normalizeName=name=>String(name||'').normalize('NFKC').toLocaleLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
-const matches=(entity,name)=>[entity.name,...(entity.aliases||[])].some(value=>normalizeName(value)===normalizeName(name));
+const placeKey=value=>normalizeName(value)||String(value||'').normalize('NFKC').trim();
+const matches=(entity,name)=>[entity.name,...(entity.aliases||[])].some(value=>placeKey(value)===placeKey(name));
 export function findPlace(places,name){return places.find(place=>matches(place,name))}
 // Stable identities/revisions make installation on two devices converge. A
 // single migration marker means edited or deleted defaults are never restored.

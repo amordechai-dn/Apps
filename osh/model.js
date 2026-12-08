@@ -1,5 +1,5 @@
-import {categoryGroup,normalizeName} from './defaults.js?v=1.10.4';
-export const VERSION='1.10.4';
+import {categoryGroup,normalizeName} from './defaults.js?v=1.10.5';
+export const VERSION='1.10.5';
 export const uid=()=>crypto.randomUUID();
 export const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 export const monthNow=()=>today().slice(0,7);
@@ -84,6 +84,7 @@ export function savePlan(db,month,input){
  if(!/^\d{4}-\d{2}$/.test(month)||!['income','expenses','savings'].includes(values.type)||!values.name.trim()||!Number.isSafeInteger(values.amount)||values.amount<=0||(values.type!=='expenses'&&(!Number.isInteger(values.day)||values.day<1||values.day>31)))throw Error('יש לבדוק את פרטי התכנון');
  const old=db.entities[input.id],template=old?.kind==='template'?old:db.entities[old?.template];
  const existing=old?.kind==='planned'?old:old?.kind==='template'?Object.values(db.entities).find(p=>p.kind==='planned'&&p.month===month&&p.template===old.id):null;
+ if(existing?.status==='paid'&&existing.type!==values.type)throw Error('כדי לשנות סוג, יש לבטל תחילה את האישור');
  const p={...existing,kind:'planned',month,...values,status:existing?.status||'pending',deleted:false};
  if(!p.id)p.id=template?'planned:'+month+':'+template.id:uid();
  const wasRecurring=template&&isRecurring(db,{...p,template:template.id});
@@ -144,7 +145,12 @@ function assertPlanMonth(p,t){
 export function saveTransaction(db,values){
  const t={...values,kind:'transaction'};
  if(!/^\d{4}-\d{2}-\d{2}$/.test(t.date))throw Error('יש להזין תאריך תקין');
- if(t.type!=='expenses'&&t.planned)assertPlanMonth(db.entities[t.planned],t);
+ if(t.type!=='expenses'&&t.planned){
+  const plan=db.entities[t.planned],previous=db.entities[t.id];
+  // Allow repairs to transactions whose plan type was changed by an older release.
+  const legacyMismatch=plan&&!plan.deleted&&plan.type!==t.type&&previous?.planned===t.planned&&previous.type===t.type&&previous.date.slice(0,7)===plan.month&&t.date.slice(0,7)===plan.month;
+  if(!legacyMismatch)assertPlanMonth(plan,t);
+ }
  // Recurring destination plans must exist before resolving an edited purchase.
  ensureMonth(db,t.date.slice(0,7));
  if(t.type==='expenses'&&!t.refundOf&&t.planned!==null){
