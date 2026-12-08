@@ -60,14 +60,18 @@ export function loan({amount,years,rate=8,rateType='nominal',method='spitzer',in
  rows.push({month:m,payment:due,interest,principal,index,balance,total});}
  return {first,max,total,interest:totalInterest,index:totalIndex,fees:setup+n*monthlyFee,rows};
 }
-export function mortgage(p){const ltv={single:.75,replacement:.7,investment:.5}[p.buyer];const maximum=p.price*ltv;const need=Math.max(0,p.price-p.equity);const amount=Math.min(maximum,need);const equityGap=Math.max(0,need-maximum)+p.costs;
+export function mortgage(p){const ltv={single:.75,replacement:.7,investment:.5}[p.buyer];const maximum=p.price*ltv;const need=Math.max(0,p.price-p.equity);const signing=p.price*p.upfront/100;
+ const linked=Math.max(0,p.price-signing)*p.linkShare/100*((1+p.buildIndex/100)**p.delivery-1);
+ // The mortgage is drawn at delivery, when the remaining price and bridge principal are due.
+ const financingAtDelivery=Math.max(0,p.price-signing+linked+p.bridge);
+ const amount=Math.min(maximum,need,financingAtDelivery);const equityGap=Math.max(0,need-maximum)+p.costs;
  const tracks=p.mix==='fixed'?[{share:1,rate:p.fixed,inflation:0}]:p.mix==='half'?[{share:.5,rate:p.fixed,inflation:0},{share:.5,rate:p.prime+p.spread,inflation:0}]:p.mix==='custom'?[{share:p.fixedShare/100,rate:p.fixed,inflation:0},{share:p.indexShare/100,rate:p.indexed,inflation:p.inflation},{share:1-(p.fixedShare+p.indexShare)/100,rate:p.prime+p.spread,inflation:0}]:[{share:1/3,rate:p.fixed,inflation:0},{share:1/3,rate:p.indexed,inflation:p.inflation},{share:1/3,rate:p.prime+p.spread,inflation:0}];
  const results=tracks.map(t=>loan({amount:amount*t.share,years:p.years,rate:t.rate,rateType:'effective',inflation:t.inflation}));
  const rows=results[0].rows.map((r,i)=>({month:r.month,payment:results.reduce((s,t)=>s+t.rows[i].payment,0),balance:results.reduce((s,t)=>s+t.rows[i].balance,0)}));
- const first=rows[0].payment,total=results.reduce((s,r)=>s+r.total,0);const signing=p.price*p.upfront/100;const linked=Math.max(0,p.price-signing)*p.linkShare/100*((1+p.buildIndex/100)**p.delivery-1);
+ const first=rows[0].payment,total=results.reduce((s,r)=>s+r.total,0);
  const bridge=loan({amount:p.bridge,years:p.delivery,rate:p.bridgeRate,method:'balloon'});const bridgeInterest=bridge.interest*(1-p.subsidy/100);
- const atDelivery=Math.max(0,p.price-signing+linked-amount+p.bridge);const ownAtSigning=Math.max(0,signing-p.bridge);const signingGap=Math.max(0,ownAtSigning-p.equity);const remainingEquity=Math.max(0,p.equity-ownAtSigning);const futureCash=invest({initial:remainingEquity,monthly:p.saving,years:p.delivery,rate:p.savingRate,fee:p.fee,assetFee:p.assetFee,depositFee:p.depositFee,feesEnabled:p.feesEnabled,tax:p.tax,taxEnabled:p.taxEnabled});
- return {amount,maximum,ltv,equityGap,signingGap,first,total,max:Math.max(...rows.map(r=>r.payment)),rows,signing,linked,atDelivery,bridgeInterest,bridgeDue:p.bridge,deliveryGap:Math.max(0,atDelivery+p.costs+bridgeInterest-futureCash.net),futureCash,ratio:first/Math.max(1,p.income-p.obligations)*100};}
+ const atDelivery=financingAtDelivery-amount;const ownAtSigning=Math.max(0,signing-p.bridge);const signingGap=Math.max(0,ownAtSigning-p.equity);const remainingEquity=Math.max(0,p.equity-ownAtSigning);const futureCash=invest({initial:remainingEquity,monthly:p.saving,years:p.delivery,rate:p.savingRate,fee:p.fee,assetFee:p.assetFee,depositFee:p.depositFee,feesEnabled:p.feesEnabled,tax:p.tax,taxEnabled:p.taxEnabled});
+ return {amount,maximum,ltv,equityGap,signingGap,first,total,max:Math.max(...rows.map(r=>r.payment)),rows,signing,linked,atDelivery,bridgeInterest,bridgeDue:p.bridge,deliveryGap:Math.max(0,atDelivery+p.costs+bridgeInterest-futureCash.net),futureCash,ratio:first===0?0:first/Math.max(0,p.income-p.obligations)*100};}
 
 // Legacy net-return scenarios and cash-fund scenarios share the target solver.
 // Cash-fund returns are after fund fees; personal tax applies to real gains at redemption.
