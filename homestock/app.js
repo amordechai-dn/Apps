@@ -2068,7 +2068,7 @@
       h('h3',{class:'editor-section-title',text:'כמה יש בבית?'}),
       h('div',{class:'editor-stock-controls'},h('div',{class:'stepper editor-quantity'},minus,quantityInput,plus),
         h('div',{class:'editor-unit'},unitChoice.element)));
-    var price=priceField(state.unitPriceAgorot,function(){return addedQuantity(state.quantity);});
+    var price=priceField(adding?null:state.unitPriceAgorot,function(){return addedQuantity(state.quantity);});
     if(state.priceDraft!=null)price.input.value=state.priceDraft;
     else if(adding&&opts.priceDraft!=null)price.input.value=opts.priceDraft;
     stock.appendChild(price.element);
@@ -2252,7 +2252,7 @@
         if(adding){
           var current=await window.PantryDB.getItem(existing.id);
           if(!current||current.unit!==existing.unit)throw new Error('stock-changed');
-          var updated=Object.assign({},current,{quantity:current.quantity+added,unitPriceAgorot:unitPrice});
+          var updated=Object.assign({},current,{quantity:current.quantity+added,unitPriceAgorot:unitPrice==null?current.unitPriceAgorot:unitPrice});
           if(window.HomePackages)updated.batches=window.HomePackages.add(current,added,state.expiryDate).batches;
           else updated.expiryDate=current.expiryDate||state.expiryDate||null;
           return window.PantryDB.put(updated);
@@ -2262,7 +2262,7 @@
       }).then(function(saved){
         savedId=saved.id;
         if(editing)Object.assign(existing,saved);
-        if(added){recordDelta(added);if(purchaseInput.checked)recordExpense(saved,added);}
+        if(added){recordDelta(added);if(purchaseInput.checked)recordExpense(adding?Object.assign({},saved,{unitPriceAgorot:unitPrice}):saved,added);}
       }).then(function(){
         if(adding||!payload.barcode)return;
         return window.PantryDB.putBarcode(Object.assign({barcode:payload.barcode,name:payload.nameEn||payload.name,he:payload.nameHe||'',categoryId:payload.categoryId,unit:payload.unit,location:payload.location,locationSource:payload.locationSource,emoji:payload.emoji,imageUrl:state.imageUrl||null,packageSize:state.packageSize||null,dataSource:state.dataSource||null,source:'user'},state.photoRevision>0?{imageHash:payload.imageHash,image:state.imageFull||null}:{})).catch(function(){});
