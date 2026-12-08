@@ -26,7 +26,7 @@ export function requiredSaving(target,params){
  let lo=0,hi=Math.max(1,target);
  for(let i=0;i<40&&invest({...params,monthly:hi}).net<target;i++)hi*=2;
  if(invest({...params,monthly:hi}).net<target)return Infinity;
- for(let i=0;i<65;i++){const m=(lo+hi)/2;if(invest({...params,monthly:m}).net<target)lo=m;else hi=m;}
+ for(let i=0;i<65;i++){const m=lo+(hi-lo)/2;if(invest({...params,monthly:m}).net<target)lo=m;else hi=m;}
  return hi;
 }
 // Proportional gain allocation is a planning assumption, not security-lot tax accounting.
@@ -59,8 +59,13 @@ export function loan({amount,years,rate=8,rateType='nominal',method='spitzer',in
  const n=Math.round(years*12);let balance=amount,totalInterest=0,totalIndex=0,total=setup,rows=[],max=0,first=0;
  for(let m=1;m<=n;m++){const annual=rate+(variable?Math.floor((m-1)/reset)*change:0);const r=rateType==='effective'?Math.expm1(Math.log1p(annual/100)/12):annual/1200;
  const index=balance*((1+inflation/100)**(1/12)-1);balance+=index;totalIndex+=index;const interest=balance*r;
- let due=method==='equal'?Math.min(balance,amount/n*(1+inflation/100)**(m/12))+interest:method==='balloon'?(m===n?balance+interest:interest):payment(balance,r,n-m+1);
- const principal=due-interest;balance=Math.max(0,balance-principal);due+=monthlyFee;total+=due;totalInterest+=interest;max=Math.max(max,due);if(m===1)first=due;
+ let principal;
+ if(m===n)principal=balance;
+ else if(method==='equal')principal=Math.min(balance,amount/n*(1+inflation/100)**(m/12));
+ else if(method==='balloon')principal=0;
+ else principal=payment(balance,r,n-m+1)-interest;
+ balance=Math.max(0,balance-principal);
+ const due=principal+interest+monthlyFee;total+=due;totalInterest+=interest;max=Math.max(max,due);if(m===1)first=due;
  rows.push({month:m,payment:due,interest,principal,index,balance,total});}
  return {first,max,total,interest:totalInterest,index:totalIndex,fees:setup+n*monthlyFee,rows};
 }
@@ -99,7 +104,7 @@ export function goalPlan({target=100000,initial=20000,years=3,rate=4,returnEnabl
  else if(project(0).net<futureTarget){
   let low=0,high=Math.max(1,futureTarget);
   for(let i=0;i<40&&project(high).net<futureTarget;i++)high*=2;
-  for(let i=0;i<65;i++){const mid=(low+high)/2;if(project(mid).net<futureTarget)low=mid;else high=mid;}required=high;
+  for(let i=0;i<65;i++){const mid=low+(high-low)/2;if(project(mid).net<futureTarget)low=mid;else high=mid;}required=high;
  }
  let monthly=Number.isFinite(required)?Math.max(0,Math.ceil(required-1e-7)):Infinity;
  if(!Number.isFinite(monthly))return {target:futureTarget,targetToday:target,months,monthly,rows:[]};

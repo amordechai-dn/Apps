@@ -1,5 +1,5 @@
-import {scorePortfolio} from './portfolio-rating.js?v=1.28.6';
-import {analyzePortfolio,normalizePortfolio,projectPortfolio} from './portfolio-model.js?v=1.28.6';
+import {scorePortfolio} from './portfolio-rating.js?v=1.28.7';
+import {analyzePortfolio,normalizePortfolio,projectPortfolio} from './portfolio-model.js?v=1.28.7';
 export const templates=[
  {id:'world-value',name:'עולמי, ערך וקריפטו · 65/30/5',description:'מדד שווקים מפותחים, קרן אקטיבית למניות קטנות עם הטיית ערך, וביטקוין.',rows:[['1185164',65],['AVGS',30],['IBIT',5]]},
  {id:'broad',name:'פיזור רחב',description:'ארה״ב, אירופה, שווקים מתעוררים, ישראל, אג״ח קצרות וביטקוין.',rows:[['1183441',40],['1159094',20],['1183490',10],['1146356',5],['1144591',20],['IBIT',5]]},
@@ -67,7 +67,9 @@ export const comparisonPriorities={balanced:{label:'MMP.',weights:{cost:1/3,dive
 export function comparePortfolioAdvantages(left,right,catalog,priority='balanced'){
  const plans=[left,right],insights=plans.map(p=>portfolioInsights(p,catalog)),projections=plans.map(p=>projectPortfolio(p,catalog)),a=insights.map(i=>i.analysis),preference=comparisonPriorities[priority]||comparisonPriorities.balanced;
  const metric=(key,lower=false)=>{const scores=insights.map(i=>i.scores.find(s=>s.key===key)),values=scores.map(s=>s?.value??null);return scores.some(s=>s?.complete===false)?{status:'incomparable',best:[],values,coverage:scores.map(s=>s?.coverage??0)}:{...rankComparisonMetric(values,{lower,tolerance:.049999}),coverage:scores.map(s=>s?.coverage??0)};};
- const metrics={cost:rankComparisonMetric(a.map(x=>x.weightedFee),{lower:true}),diversification:metric('diversification'),simplicity:metric('simplicity')};
+ const costValues=a.map(x=>x.weightedFee);
+ const cost=a.every(x=>x.complete)?rankComparisonMetric(costValues,{lower:true}):{status:'incomparable',best:[],values:costValues};
+ const metrics={cost,diversification:metric('diversification'),simplicity:metric('simplicity')};
  const scoreMetrics={cost:metric('cost'),diversification:metrics.diversification,simplicity:metrics.simplicity};
  const coverageMatches=Math.abs(projections[0].includedWeight-projections[1].includedWeight)<1e-6;
  metrics.returns=coverageMatches?rankComparisonMetric(projections.map(p=>p.gross),{tolerance:.005}):{status:'incomparable',best:[],values:projections.map(p=>p.gross)};
