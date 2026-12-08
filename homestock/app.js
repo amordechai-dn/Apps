@@ -2187,26 +2187,37 @@
       body.inert=value;
       saveButton.querySelector('span:last-child').textContent=value?'שומר…':saveLabel;
     }
-    function save(){
+    function save(createSeparate){
       if(saving)return;
       if(adding){saveValidated();return;}
       var typed=Home.nameKey(nameInput.value);
-      if(!typed){saveValidated();return;}
+      if(!typed||(editing&&typed===Home.nameKey(itemName(existing)))){saveValidated();return;}
+      var scanned=(!editing&&opts.loadBarcodePhoto)?state.barcode:null;
+      var scannedKey=window.HomeBarcode.key(scanned);
       setSaving(true);footerError.textContent='';
       window.PantryDB.getAll().then(function(rows){
-        var duplicate=rows.find(function(row){return (!editing||row.id!==existing.id)&&[row.name,row.nameHe,row.nameEn].some(function(value){return value&&Home.nameKey(value)===typed;});});
+        var barcodeMatch=scannedKey&&rows.find(function(row){return window.HomeBarcode.key(row.barcode)===scannedKey;});
+        var duplicate=barcodeMatch||rows.find(function(row){return (!editing||row.id!==existing.id)&&[row.name,row.nameHe,row.nameEn].some(function(value){return value&&Home.nameKey(value)===typed;});});
         setSaving(false);
         if(!duplicate){saveValidated();return;}
         if(!editing){
           var quantity;
           try{quantity=parseStockQuantity(quantityInput.value);price.read();}
           catch(error){footerError.textContent='בדקו שהכמות והמחיר תקינים.';return;}
-          var sameUnit=duplicate.unit===state.unit;
-          close(true);
-          openAddUnits(duplicate,opts.onCancel,opts.onSaved,{addQuantity:sameUnit?quantity:0,
-            unitMismatch:!sameUnit,expiryDate:state.expiryDate,purchase:purchaseInput.checked,
-            scannedBarcode:opts.loadBarcodePhoto?state.barcode:null,
-            priceDraft:sameUnit?price.input.value:undefined});
+          function addToExisting(){
+            var sameUnit=duplicate.unit===state.unit;
+            close(true);
+            openAddUnits(duplicate,opts.onCancel,opts.onSaved,{addQuantity:sameUnit?quantity:0,
+              unitMismatch:!sameUnit,expiryDate:state.expiryDate,purchase:purchaseInput.checked,
+              scannedBarcode:scanned,priceDraft:sameUnit?price.input.value:undefined});
+          }
+          if(scannedKey&&duplicate.barcode&&!barcodeMatch){
+            if(createSeparate===true){saveValidated();return;}
+            footerError.textContent='כבר קיים מוצר בשם זה עם ברקוד אחר.';
+            footerError.appendChild(h('span',{class:'editor-actions'},
+              h('button',{type:'button',class:'btn ghost duplicate-open',text:'הוספת כמות למוצר הקיים',onclick:addToExisting}),
+              h('button',{type:'button',class:'btn save duplicate-create',text:'יצירת מוצר חדש',onclick:function(){save(true);}})));
+          }else addToExisting();
           return;
         }
         nameInput.setAttribute('aria-invalid','true');
