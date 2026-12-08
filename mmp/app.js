@@ -1,7 +1,7 @@
-import {bindInputUpdates} from './input-updates.js?v=1.28.5';
-import {mountPortfolio} from './portfolio.js?v=1.28.5';
-import {getFieldHelp,getResultHelp,getHelpSource} from './help-content.js?v=1.28.5';
-import {money,invest,freedom,loan,mortgage,goalPlan} from './finance.js?v=1.28.5';
+import {bindInputUpdates} from './input-updates.js?v=1.28.6';
+import {mountPortfolio} from './portfolio.js?v=1.28.6';
+import {getFieldHelp,getResultHelp,getHelpSource} from './help-content.js?v=1.28.6';
+import {money,invest,freedom,loan,mortgage,goalPlan} from './finance.js?v=1.28.6';
 const icons={compound:'↗',freedom:'☀',goal:'⚑',property:'⌂',loan:'⇄',portfolio:'<svg class="portfolio-page-mark" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M22 5a18 18 0 1 0 18 18H22Z"/><path d="M28 4v13h13A17 17 0 0 0 28 4Z" fill="currentColor" fill-opacity=".16"/><path d="m10 32 7-7 5 5 9-5"/></svg>'};
 const tools={portfolio:{title:'תיק השקעות',short:'תיק השקעות',desc:'בונים תיק, מבינים את החלוקה והעלויות.'},compound:{title:'ריבית דריבית',short:'ריבית דריבית',desc:'צמיחת חיסכון לאורך זמן.',initial:0,monthly:2000,years:10,rate:8,assetFee:.7,depositFee:0,feesEnabled:false,tax:25},freedom:{title:'חופש כלכלי',short:'חופש כלכלי',desc:'הון נדרש להכנסה חודשית.',age:22,targetAge:55,initial:0,monthly:0,income:10000,withdrawal:3.5,rate:8,assetFee:.7,depositFee:0,feesEnabled:false,tax:25},goal:{title:'יעד כספי',short:'יעד כספי',desc:'כמה צריך לחסוך בכל חודש כדי להגיע ליעד?',target:100000,years:3,initial:0,rate:4,inflation:1.6,tax:25,taxEnabled:true,goalModel:'cash-v2'},property:{title:'נדל״ן ומשכנתא',short:'נדל״ן ומשכנתא',desc:'הון עצמי, תשלומים ומשכנתא.',price:2000000,buyer:'single',equity:500000,costs:0,upfront:20,delivery:3,linkShare:0,buildIndex:2,years:25,mix:'thirds',fixedShare:34,indexShare:33,fixed:4.89,indexed:3.54,prime:4.75,spread:0,inflation:2,income:20000,obligations:0,bridge:0,bridgeRate:6,subsidy:0,saving:2000,savingRate:8,assetFee:.7,depositFee:0,feesEnabled:false,tax:25,stress:0},loan:{title:'מחשבון הלוואות',short:'החזר הלוואה',desc:'החזר חודשי ועלות הריבית.',amount:50000,years:3,rate:8,rateType:'nominal',method:'spitzer',variable:'no',reset:12,change:0,setup:0,monthlyFee:0}};
 const toolOrder=['compound','freedom','portfolio','goal','property','loan'];
@@ -225,6 +225,9 @@ function compoundDetails(r){
 
 function loanRateControls(p){return `<section id="loanRateSection" class="field-section" ${p.variable==='yes'?'':'hidden'}><h3>עדכוני ריבית</h3><fieldset id="loanRateFields" class="fields fee-fields" ${p.variable==='yes'?'':'disabled'}>${fields(['reset','change'],p)}</fieldset></section>`;}
 function syncLoanControls(){const variable=$('[name=variable]')?.value==='yes',section=$('#loanRateSection'),fields=$('#loanRateFields');if(section&&fields){section.hidden=!variable;fields.disabled=!variable;}}
+function balloonFirstPaymentNote(months){
+ return months===1?'תשלום יחיד הכולל את הקרן, הריבית וכל עמלה חודשית':'ריבית ועמלה חודשית; הקרן בתשלום האחרון';
+}
 function renderLoanResult(p){
  const detailsOpen=$('.loan-costs')?.open||false,tableOpen=$('.loan-monthly')?.open||false;
  const r=loan({...p,variable:p.variable==='yes'});if(!Number.isFinite(r.total)){$('#error').textContent='התרחיש גדול מדי לחישוב. עדכן את הנתונים.';return;}
@@ -235,7 +238,7 @@ function renderLoanResult(p){
  const tableRows=[...(p.setup?[{month:0,principal:0,interest:0,fee:p.setup,payment:p.setup,balance:p.amount}]:[]),...r.rows.map(row=>({...row,fee:p.monthlyFee}))],hasFees=r.fees!==0;
  const table=`<table><caption>לוח החזרים לפי חודש</caption><thead><tr><th>חודש</th><th>קרן</th><th>ריבית</th>${hasFees?'<th>עמלה</th>':''}<th>סך התשלום</th><th>יתרה</th></tr></thead><tbody>${tableRows.map(row=>`<tr><td>${row.month===0?'הקמה':row.month}</td><td>${money(row.principal)}</td><td>${money(row.interest)}</td>${hasFees?`<td>${money(row.fee)}</td>`:''}<td>${money(row.payment)}</td><td>${money(row.balance)}</td></tr>`).join('')}</tbody></table>`;
  $('#resultBody').innerHTML=`<div class="result-toolbar"><button id="save" class="text-button">＋ שמירת תרחיש</button></div>
- <section class="metrics loan-primary">${card('החזר חודשי ראשון',money(r.first),p.method==='balloon'?'ריבית ועמלה חודשית; הקרן בתשלום האחרון':p.variable==='yes'?'לפי הריבית בתחילת ההלוואה':p.method==='equal'?'הקרן מוחזרת בחלקים שווים':`${r.rows.length} תשלומים חודשיים`,true)}</section>
+ <section class="metrics loan-primary">${card('החזר חודשי ראשון',money(r.first),p.method==='balloon'?balloonFirstPaymentNote(r.rows.length):p.variable==='yes'?'לפי הריבית בתחילת ההלוואה':p.method==='equal'?'הקרן מוחזרת בחלקים שווים':`${r.rows.length} תשלומים חודשיים`,true)}</section>
  <div class="metrics loan-support">${card('סך התשלומים',money(r.total),'קרן, ריבית ועמלות')}${card('עלות ההלוואה',money(cost),'הריבית והעמלות מעבר לסכום שלווית')}</div>
  ${p.method==='balloon'?`<div class="property-shortfall loan-balloon"><span class="metric-label"><span>התשלום האחרון כולל את הקרן</span>${helpButton('loanFinalPayment','התשלום האחרון','result')}</span><strong>${money(last.payment)}</strong></div>`:''}
  ${comparisonHTML(p)}

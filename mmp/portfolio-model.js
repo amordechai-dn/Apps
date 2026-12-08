@@ -69,7 +69,10 @@ export function allocatePortfolioFund(state,id,rawValue,inputMode=state.mode){
 
 export function parseAnnualReturn(value){
  const raw=String(value??'').trim();
- return /^-?\d+(?:\.\d*)?$/.test(raw)&&Number(raw)>=-100&&Number(raw)<=1000?Number(raw):NaN;
+ return /^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw)&&Number(raw)>=-100&&Number(raw)<=1000?Number(raw):NaN;
+}
+export function hasInvalidReturnOverride(row){
+ return Object.hasOwn(row,'annualReturn')&&!Number.isFinite(parseAnnualReturn(row.annualReturn));
 }
 export function percentagePortfolio(raw){
  const normalized=normalizePortfolio(raw),converted=convertPortfolioMode(normalized,'percent');

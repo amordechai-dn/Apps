@@ -1,9 +1,9 @@
-import {bindInputUpdates,bindFrameUpdates} from './input-updates.js?v=1.28.5';
-import {templates,portfolioFromTemplate,portfolioInsights,comparePortfolios,portfolioFindings,compareFundAdvantages,comparePortfolioAdvantages,rankComparisonMetric} from './portfolio-insights.js?v=1.28.5';
-import {ratingMethod} from './portfolio-rating.js?v=1.28.5';
-import {portfolioVolatility,portfolioVolatilityGroup,fundVolatility,fundVolatilityGroup} from './portfolio-risk.js?v=1.28.5';
-import {funds,categories,catalogVersion,fundGroups} from './fund-catalog.js?v=1.28.5';
-import {normalizePortfolio,analyzePortfolio,equalizePortfolio,filterFunds,parsePortfolioNumber,allocatePortfolioFund,percentagePortfolio,projectPortfolio,holdingAnnualReturn,parseAnnualReturn,portfolioPieAllocation} from './portfolio-model.js?v=1.28.5';
+import {bindInputUpdates,bindFrameUpdates} from './input-updates.js?v=1.28.6';
+import {templates,portfolioFromTemplate,portfolioInsights,comparePortfolios,portfolioFindings,compareFundAdvantages,comparePortfolioAdvantages,rankComparisonMetric} from './portfolio-insights.js?v=1.28.6';
+import {ratingMethod} from './portfolio-rating.js?v=1.28.6';
+import {portfolioVolatility,portfolioVolatilityGroup,fundVolatility,fundVolatilityGroup} from './portfolio-risk.js?v=1.28.6';
+import {funds,categories,catalogVersion,fundGroups} from './fund-catalog.js?v=1.28.6';
+import {normalizePortfolio,analyzePortfolio,equalizePortfolio,filterFunds,parsePortfolioNumber,allocatePortfolioFund,percentagePortfolio,projectPortfolio,holdingAnnualReturn,parseAnnualReturn,hasInvalidReturnOverride,portfolioPieAllocation} from './portfolio-model.js?v=1.28.6';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const number=(n,digits=2)=>new Intl.NumberFormat('en-US',{maximumFractionDigits:digits}).format(n);
@@ -322,6 +322,11 @@ export function mountPortfolio(root,{initial,onChange=()=>{},onSave=()=>{},getSa
   showDialog(`מקור התשואה · ${id}`,`<p>${esc(h.basis)}</p>${Number.isFinite(h.rate)?`<dl class="portfolio-detail-list"><div><dt>CAGR היסטורי</dt><dd>${pct(h.rate)}</dd></div><div><dt>תקופה</dt><dd><bdi>${esc(h.start)} – ${esc(h.end)}</bdi></dd></div><div><dt>שנים זמינות</dt><dd>${number(h.years,2)}</dd></div><div><dt>מטבע החישוב</dt><dd>${esc(h.currency)}</dd></div><div><dt>בסיס נתונים</dt><dd>${h.method==='adjusted-close'?'שער מתואם לחלוקות ולפיצולים':'מחיר / מדד'}</dd></div></dl>`:'<p>אין סדרת נתונים מאומתת לחישוב תשואה.</p>'}<p>${esc(h.note||'מכשיר הייחוס עשוי להיות שונה מהקרן; הוצאותיו הפנימיות כבר משתקפות במחיר. מס אישי אינו כלול.')}</p><p>תשואת מכשיר מייצג עשויה לכלול כבר את הוצאותיו הפנימיות; זו אינה תשואה ברוטו של כל קרן בספרייה.</p><p>תשואות עבר אינן תחזית. הממוצע המשוקלל אינו בדיקה היסטורית של תיק מאוזן.</p><a class="help-source" href="${esc(h.source)}" target="_blank" rel="noopener noreferrer">מקור הנתונים ↗</a>`);
  }
  function historySourceLabel(row){const f=funds.find(f=>f.id===row.id),h=f?.history;return (Object.hasOwn(row,'annualReturn')?'עריכה ידנית · ':'')+(Number.isFinite(h?.rate)?`${h.years>=14.95?'15 שנה':number(h.years,1)+' שנים'} · ${h.currency}`:'אין נתון מאומת');}
+ function showReturnValidity(input,row){
+  const invalid=hasInvalidReturnOverride(row);
+  input.setAttribute('aria-invalid',String(invalid));
+  input.closest('.portfolio-return-field').querySelector('[data-return-error]').hidden=!invalid;
+ }
  function refreshReturnSources(data,alternative=false){
   const scope=tab==='compare'?find(`[data-compare-side="${alternative?'alternative':'current'}"]`):root;if(!scope)return;
   data.rows.forEach(row=>{[...scope.querySelectorAll('.portfolio-return-control [data-return-source]')].filter(button=>button.dataset.returnSource===row.id).forEach(button=>button.title=historySourceLabel(row));[...scope.querySelectorAll('[data-reset-row-return],[data-reset-compare-return]')].filter(button=>(button.dataset.resetRowReturn||button.dataset.resetCompareReturn)===row.id).forEach(button=>button.hidden=!Object.hasOwn(row,'annualReturn')||!Number.isFinite(funds.find(f=>f.id===row.id)?.history?.rate));});
@@ -332,7 +337,7 @@ export function mountPortfolio(root,{initial,onChange=()=>{},onSave=()=>{},getSa
   const f=funds.find(f=>f.id===row.id),h=f?.history,rate=holdingAnnualReturn(row,f),value=Object.hasOwn(row,'annualReturn')?row.annualReturn:(Number.isFinite(rate)?rate:''),max=Math.max(200,Math.ceil((Number(rate)||0)/10)*10),risk=riskForFund(row.id);
   const returnId=`portfolio-return-${side}-${row.id}`,riskLabel=`portfolio-volatility-${side}-${row.id}`;
   const sourceButton=info('returns',`מקור התשואה ${row.id}${sideLabel}`).replace('data-portfolio-help="returns"',`data-return-source="${esc(row.id)}"`).replace('aria-label="הסבר על ','aria-label="');
-  return `<div class="portfolio-return-control"><div class="field portfolio-return-field"><div class="portfolio-value-heading"><label for="${esc(returnId)}">תשואה משוערת בשנה</label>${sourceButton}</div><span class="input-wrap"><input id="${esc(returnId)}" type="text" inputmode="decimal" dir="ltr" ${comparisonRow?'data-compare-return':'data-row-return'}="${esc(row.id)}" value="${esc(value??'')}" aria-label="תשואה שנתית משוערת ${esc(row.id)}${sideLabel}"><span class="unit">%</span></span><input type="range" class="value-slider portfolio-return-slider" ${comparisonRow?'data-compare-return-slider':'data-return-slider'}="${esc(row.id)}" min="-100" max="${max}" step=".5" value="${Number(rate)||0}" aria-label="גרירת תשואה שנתית ${esc(row.id)}${sideLabel}"></div><div class="portfolio-return-actions"><button type="button" class="portfolio-return-reset" ${comparisonRow?'data-reset-compare-return':'data-reset-row-return'}="${esc(row.id)}" aria-label="איפוס תשואה לברירת המחדל ${esc(row.id)}${sideLabel}" ${Object.hasOwn(row,'annualReturn')&&Number.isFinite(h?.rate)?'':'hidden'}>↺ איפוס</button></div></div><div class="field portfolio-volatility-field"><div class="portfolio-value-heading"><span id="${esc(riskLabel)}">סטיית תקן שנתית</span>${volatilityButton('fund-'+row.id)}</div><span class="input-wrap"><output class="portfolio-volatility-output" data-fund-risk-value="${esc(row.id)}" aria-labelledby="${esc(riskLabel)}" dir="ltr">${risk.valid?number(risk.annualized,2):'—'}</output><span class="unit">${risk.valid?'%':''}</span></span></div>`;
+  return `<div class="portfolio-return-control"><div class="field portfolio-return-field"><div class="portfolio-value-heading"><label for="${esc(returnId)}">תשואה משוערת בשנה</label>${sourceButton}</div><span class="input-wrap"><input id="${esc(returnId)}" type="text" inputmode="decimal" dir="ltr" ${comparisonRow?'data-compare-return':'data-row-return'}="${esc(row.id)}" value="${esc(value??'')}" aria-invalid="${hasInvalidReturnOverride(row)}" aria-describedby="${esc(returnId)}-error" aria-label="תשואה שנתית משוערת ${esc(row.id)}${sideLabel}"><span class="unit">%</span></span><input type="range" class="value-slider portfolio-return-slider" ${comparisonRow?'data-compare-return-slider':'data-return-slider'}="${esc(row.id)}" min="-100" max="${max}" step=".5" value="${Number(rate)||0}" aria-label="גרירת תשואה שנתית ${esc(row.id)}${sideLabel}"><small id="${esc(returnId)}-error" data-return-error ${hasInvalidReturnOverride(row)?'':'hidden'}>יש להזין תשואה בין ‎-100% ל־1,000% או לאפס את הערך.</small></div><div class="portfolio-return-actions"><button type="button" class="portfolio-return-reset" ${comparisonRow?'data-reset-compare-return':'data-reset-row-return'}="${esc(row.id)}" aria-label="איפוס תשואה לברירת המחדל ${esc(row.id)}${sideLabel}" ${Object.hasOwn(row,'annualReturn')&&Number.isFinite(h?.rate)?'':'hidden'}>↺ איפוס</button></div></div><div class="field portfolio-volatility-field"><div class="portfolio-value-heading"><span id="${esc(riskLabel)}">סטיית תקן שנתית</span>${volatilityButton('fund-'+row.id)}</div><span class="input-wrap"><output class="portfolio-volatility-output" data-fund-risk-value="${esc(row.id)}" aria-labelledby="${esc(riskLabel)}" dir="ltr">${risk.valid?number(risk.annualized,2):'—'}</output><span class="unit">${risk.valid?'%':''}</span></span></div>`;
  }
  function renderExamples(){
   const risks=templates.map(t=>portfolioVolatility(percentagePortfolio(portfolioFromTemplate(t)),funds));
@@ -450,7 +455,16 @@ export function mountPortfolio(root,{initial,onChange=()=>{},onSave=()=>{},getSa
    </div>`,{fund:f});
  }
 
- function save(){const s=analyzePortfolio(state,funds);if(!state.rows.length||!s.validBudget||s.invalid||s.over)return;onSave({...normalizePortfolio(state),catalogVersion});}
+ function savePortfolio(data){
+  const allocation=analyzePortfolio(data,funds);
+  if(!data.rows.length||!allocation.validBudget||allocation.invalid||allocation.over){
+   notify('יש לתקן את ההקצאה לפני שמירה.');return;
+  }
+  if(data.rows.some(hasInvalidReturnOverride)){
+   notify('יש לתקן או לאפס את התשואה שסומנה לפני שמירה.');return;
+  }
+  onSave({...normalizePortfolio(data),catalogVersion});
+ }
  function exportCSV(){
   const s=analyzePortfolio(state,funds);if(s.invalid||!s.validBudget){notify('יש לתקן את הערכים לפני הייצוא.');return;}
   const cell=v=>{const value=String(v??'');return '"'+(/^[=+\-@\t\r]/.test(value)?"'"+value:value).replaceAll('"','""')+'"';};
@@ -460,10 +474,10 @@ export function mountPortfolio(root,{initial,onChange=()=>{},onSave=()=>{},getSa
  root.addEventListener('input',event=>{
   const input=event.target;
   if(input.dataset.selectFund){const id=input.dataset.selectFund;if(input.checked){if(!fundSelection.includes(id)&&fundSelection.length<3)fundSelection.push(id);}else fundSelection=fundSelection.filter(x=>x!==id);renderCards();all('[data-select-fund]').find(x=>x.dataset.selectFund===id)?.focus({preventScroll:true});return;}
-  if(input.dataset.returnSlider||input.dataset.compareReturnSlider){const alt=!!input.dataset.compareReturnSlider,id=input.dataset.returnSlider||input.dataset.compareReturnSlider,target=alt?comparison:state,row=target.rows.find(r=>r.id===id);if(row)row.annualReturn=Number(input.value);const field=all(alt?'[data-compare-return]':'[data-row-return]').find(e=>(alt?e.dataset.compareReturn:e.dataset.rowReturn)===id);if(field)field.value=input.value;previewRange(input);queueEdit(alt);return;}
+  if(input.dataset.returnSlider||input.dataset.compareReturnSlider){const alt=!!input.dataset.compareReturnSlider,id=input.dataset.returnSlider||input.dataset.compareReturnSlider,target=alt?comparison:state,row=target.rows.find(r=>r.id===id);if(row)row.annualReturn=Number(input.value);const field=all(alt?'[data-compare-return]':'[data-row-return]').find(e=>(alt?e.dataset.compareReturn:e.dataset.rowReturn)===id);if(field&&row){field.value=input.value;showReturnValidity(field,row);}previewRange(input);queueEdit(alt);return;}
   if(input.dataset.compareWeightSlider){const row=comparison.rows.find(r=>r.id===input.dataset.compareWeightSlider);if(row)row.value=Number(input.value);const field=all('[data-compare-row]').find(e=>e.dataset.compareRow===input.dataset.compareWeightSlider);if(field)field.value=input.value;previewRange(input);queueEdit(true);return;}
-  if(input.dataset.rowReturn){const row=state.rows.find(r=>r.id===input.dataset.rowReturn);if(row)row.annualReturn=input.value;queueEdit();return;}
-  if(input.dataset.compareReturn){const row=comparison.rows.find(r=>r.id===input.dataset.compareReturn);if(row)row.annualReturn=input.value;queueEdit(true);return;}
+  if(input.dataset.rowReturn){const row=state.rows.find(r=>r.id===input.dataset.rowReturn);if(row){row.annualReturn=input.value;showReturnValidity(input,row);}queueEdit();return;}
+  if(input.dataset.compareReturn){const row=comparison.rows.find(r=>r.id===input.dataset.compareReturn);if(row){row.annualReturn=input.value;showReturnValidity(input,row);}queueEdit(true);return;}
   if(input.id==='portfolioAddValue'){validateAllocation();return;}
   if(input.hasAttribute('data-include-reported')){state.includeReported=input.checked;queueEdit();find('[data-include-reported]')?.focus({preventScroll:true});return;}
   if(input.hasAttribute('data-compare-name')){comparison.name=input.value;queueEdit(true);return;}
@@ -501,7 +515,7 @@ export function mountPortfolio(root,{initial,onChange=()=>{},onSave=()=>{},getSa
   if(button.hasAttribute('data-back-comparison')){setTab('compare',{focus:true});return;}
   if(button.dataset.compareRemove){comparison.rows=comparison.rows.filter(r=>r.id!==button.dataset.compareRemove);persistComparison();renderComparison();return;}
   if(button.hasAttribute('data-compare-equal')){comparison=equalizePortfolio(comparison);persistComparison();renderComparison();return;}
-  if(button.hasAttribute('data-save-comparison')){const a=analyzePortfolio(comparison,funds);if(a.invalid||!a.validBudget||a.over||!comparison.rows.length){notify('יש לתקן את הקצאת החלופה לפני שמירה.');return;}onSave({...normalizePortfolio(comparison),catalogVersion});return;}
+  if(button.hasAttribute('data-save-comparison')){savePortfolio(comparison);return;}
   if(button.hasAttribute('data-open-library-filters')){openLibraryFilters();return;}
   if(button.hasAttribute('data-reset-library-filters')){category='all';distribution='all';domicile='all';sort='default';renderCards();return;}
   if(button.dataset.distribution){distribution=button.dataset.distribution;all('[data-distribution]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.distribution===distribution)));renderCards();return;}
@@ -529,7 +543,7 @@ export function mountPortfolio(root,{initial,onChange=()=>{},onSave=()=>{},getSa
   if(button.dataset.fundDetails){fundDetails(button.dataset.fundDetails);return;}
   if(button.dataset.portfolioHelp){const [title,text]=help[button.dataset.portfolioHelp]||help.catalog;showDialog(title,`<p>${esc(text)}</p>`);return;}
   if(button.hasAttribute('data-close-portfolio-dialog')){closeDialog();return;}
-  if(button.hasAttribute('data-save-portfolio')){save();return;}
+  if(button.hasAttribute('data-save-portfolio')){savePortfolio(state);return;}
   if(button.hasAttribute('data-export-portfolio')){exportCSV();return;}
   if(button.hasAttribute('data-show-summary')){if(tab!=='builder')setTab('builder');find('#portfolioSummary').focus({preventScroll:true});find('#portfolioSummary').scrollIntoView({behavior:motion()?'instant':'smooth',block:'start'});}
  });

@@ -50,10 +50,14 @@ export function freedom(p){
  }).map(row=>{const flow=retirementIncome(row.balance,row.paid,p.withdrawal,p.tax,p.taxEnabled);return {...row,age:p.age+row.year,requiredCapital:target/flow.retention,monthlyIncome:flow.monthlyIncome};});
  return {...result,target,reached,reachedMonths,required:requiredSaving(target,{...p,years}),...income,requiredCapital:target/income.retention,projectionRows};
 }
-export function payment(principal,monthlyRate,months){if(!months)return principal;return Math.abs(monthlyRate)<1e-12?principal/months:principal*monthlyRate/(1-(1+monthlyRate)**(-months));}
+export function payment(principal,monthlyRate,months){
+ if(!months)return principal;
+ if(monthlyRate===0)return principal/months;
+ return principal*monthlyRate/-Math.expm1(-months*Math.log1p(monthlyRate));
+}
 export function loan({amount,years,rate=8,rateType='nominal',method='spitzer',inflation=0,setup=0,monthlyFee=0,reset=12,change=0,variable=false}){
  const n=Math.round(years*12);let balance=amount,totalInterest=0,totalIndex=0,total=setup,rows=[],max=0,first=0;
- for(let m=1;m<=n;m++){const annual=rate+(variable?Math.floor((m-1)/reset)*change:0);const r=rateType==='effective'?(1+annual/100)**(1/12)-1:annual/1200;
+ for(let m=1;m<=n;m++){const annual=rate+(variable?Math.floor((m-1)/reset)*change:0);const r=rateType==='effective'?Math.expm1(Math.log1p(annual/100)/12):annual/1200;
  const index=balance*((1+inflation/100)**(1/12)-1);balance+=index;totalIndex+=index;const interest=balance*r;
  let due=method==='equal'?Math.min(balance,amount/n*(1+inflation/100)**(m/12))+interest:method==='balloon'?(m===n?balance+interest:interest):payment(balance,r,n-m+1);
  const principal=due-interest;balance=Math.max(0,balance-principal);due+=monthlyFee;total+=due;totalInterest+=interest;max=Math.max(max,due);if(m===1)first=due;
@@ -97,8 +101,10 @@ export function goalPlan({target=100000,initial=20000,years=3,rate=4,returnEnabl
   for(let i=0;i<40&&project(high).net<futureTarget;i++)high*=2;
   for(let i=0;i<65;i++){const mid=(low+high)/2;if(project(mid).net<futureTarget)low=mid;else high=mid;}required=high;
  }
- const monthly=Number.isFinite(required)?Math.max(0,Math.ceil(required-1e-7)):Infinity;
+ let monthly=Number.isFinite(required)?Math.max(0,Math.ceil(required-1e-7)):Infinity;
  if(!Number.isFinite(monthly))return {target:futureTarget,targetToday:target,months,monthly,rows:[]};
+ // Verify the rounded amount instead of relying on the solver's rounding tolerance.
+ if(project(monthly).net<futureTarget)monthly+=1;
  const result=project(monthly,true);
  return {...result,target:futureTarget,targetToday:target,months,monthly,rows:result.rows.map(row=>({...row,month:Math.round(row.year*12),target:target*(1+inflation/100)**row.year}))};
 }
