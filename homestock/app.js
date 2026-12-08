@@ -2205,6 +2205,7 @@
           close(true);
           openAddUnits(duplicate,opts.onCancel,opts.onSaved,{addQuantity:sameUnit?quantity:0,
             unitMismatch:!sameUnit,expiryDate:state.expiryDate,purchase:purchaseInput.checked,
+            scannedBarcode:opts.loadBarcodePhoto?state.barcode:null,
             priceDraft:sameUnit?price.input.value:undefined});
           return;
         }
@@ -2253,6 +2254,13 @@
           var current=await window.PantryDB.getItem(existing.id);
           if(!current||current.unit!==existing.unit)throw new Error('stock-changed');
           var updated=Object.assign({},current,{quantity:current.quantity+added,unitPriceAgorot:unitPrice==null?current.unitPriceAgorot:unitPrice});
+          if(!current.barcode&&opts.scannedBarcode){
+            var scannedKey=window.HomeBarcode.key(opts.scannedBarcode);
+            var stock=await window.PantryDB.getAll();
+            if(scannedKey&&!stock.some(function(row){return row.id!==current.id&&window.HomeBarcode.key(row.barcode)===scannedKey;})){
+              updated.barcode=opts.scannedBarcode;
+            }
+          }
           if(window.HomePackages)updated.batches=window.HomePackages.add(current,added,state.expiryDate).batches;
           else updated.expiryDate=current.expiryDate||state.expiryDate||null;
           return window.PantryDB.put(updated);
